@@ -159,13 +159,13 @@ Commit and push the version change. Tag that commit with the matching version
 and push the new tag. The example below reflects the current project version.
 
 ```powershell
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 Only a new version tag starts the [Release workflow](https://github.com/RebeccaSharkey/Loom/actions/workflows/release.yml).
 It checks the tag against CMake, vcpkg and the starter project, then builds the
-Windows x64 SDK in Debug and Release. GitHub publishes `Loom-v0.2.0-win64.zip`
+Windows x64 SDK in Debug and Release. GitHub publishes `Loom-v0.3.0-win64.zip`
 with a download link, linked commit titles since the previous version and a
 link to the full comparison. Merge commits are omitted from the list.
 
