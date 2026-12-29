@@ -1,4 +1,4 @@
-// Copyright (c) 2025 Ctrl Alt Delete Games. All rights reserved.
+// © 2025 Ctrl Alt Delete Games. All rights reserved.
 
 // Proves an installed Loom is usable from outside the engine repo: public
 // headers resolve, both modules link, and the bundled SDL3 is found without
