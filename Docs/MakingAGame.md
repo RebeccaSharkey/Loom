@@ -9,7 +9,7 @@ Rendering and gameplay belong to later phases.
 - Windows 10/11 x64 and PowerShell 5.1+ (built into Windows).
 - CMake 3.25+; Visual Studio 2026 generators require CMake 4.2+.
 - Visual Studio C++ Build Tools matching the engine installation. Current local
-  builds use VS 2026; CI/release builds use the compiler on windows-2025.
+  builds use VS 2026.
 - The DLL runtime: /MDd for Debug, /MD for Release. The generated project sets it.
 - An installed Loom SDK. Games need neither vcpkg nor an SDL declaration.
 
@@ -40,9 +40,9 @@ For the launcher, double-click the installed
 Enter a code identifier, display name, final destination and engine installation.
 Browse for a parent directory to fill destination with parent/code-identifier.
 Review the final path and choose Create. The launcher uses the same generator.
-After creation, choose Debug/Release and Build, Run, or Open Folder. Builds run
-in the background; output and status appear in the launcher. Build includes a
-short startup/content/shutdown test. Run leaves the window open until you close it.
+After creation, choose Debug or Release. **Build** configures and compiles
+the project in the background. **Run** launches the game and **Open Folder**
+opens the project directory. The launcher shows output and status.
 
 Names start with a letter and contain letters, digits or underscores. Windows
 device names and CMake target names such as install/clean are reserved. Display
@@ -59,7 +59,6 @@ Open your game's **Automation** folder and double-click one of these files:
 | BuildAndRunDebug.bat | Configure CMake, build Debug, then launch |
 | BuildAndRunRelease.bat | Build Release, then launch |
 | Run.bat | Launch the existing Debug executable |
-| SmokeTest.bat | Launch Debug, read starter content, then shut down |
 | RunPackaged.bat | Launch Debug using content copied beside the executable |
 
 Run BuildAndRunDebug.bat first for a new project. Console windows stay open at
@@ -154,24 +153,10 @@ Logs, saves and settings use SDL's per-user preference directory, normally
 content/data/log paths. Failure to create writable directories is reported.
 The engine never changes the process working directory.
 
-## Files and acceptance checks
+## Files to keep
 
 Commit source, descriptor, Content, shared presets, Automation and README. Ignore
 Generated/Build, personal presets, IDE state and writable data. The generated
 header is in the build tree; normal builds do not rewrite game source.
 TemplateVersion identifies the creation format; existing projects are not
 silently migrated when templates change.
-
-The source repository provides the same check used by CI:
-
-```powershell
-.\Tests\ProjectWorkflow\Test-ProjectWorkflow.ps1 -EngineRoot $env:LOOM_ROOT `
-  -RunApplications -RunGui
-```
-
-It generates separate projects, builds both configurations, checks paths with
-spaces, invalid inputs, regeneration, GUI/CLI equivalence and source preservation
-when switching SDK installations. Artifacts and JSON/log evidence are kept under
-Generated/WorkflowAcceptance. CI runs applications with SDL's dummy driver;
-that proves lifecycle and paths, not visible-window rendering. Local desktop
-runs use the normal driver. See [Phase 0 acceptance](Phase0Acceptance.md).

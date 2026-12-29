@@ -1,7 +1,5 @@
 # Loom Engine
 
-[![Build](https://github.com/RebeccaSharkey/Loom/actions/workflows/build.yml/badge.svg)](https://github.com/RebeccaSharkey/Loom/actions/workflows/build.yml)
-
 **Loom** is a lightweight 2D game engine written in modern C++. It is built from
 scratch, stays small on purpose, and is designed so that games live in their own
 repositories and consume the engine as an installed package — the way you would
@@ -20,6 +18,7 @@ What works today:
 - Windowing and a fixed application lifecycle (Win32)
 - Event system with typed events and scoped subscriptions
 - Logging with console and file sinks
+- Native 2D and 3D mathematics with float and double precision
 - Install and packaging: games can consume an installed Loom from anywhere on disk
 - Validated project descriptors, generator and Windows new-project launcher
 - Content paths independent of working directory and per-user writable data
@@ -35,6 +34,7 @@ What does not exist yet: the renderer, audio, asset loading, scripting.
 | [Installing the Engine](Docs/InstallingTheEngine.md) | For Installing the latest release of the engine             |
 | [Building the Engine](Docs/BuildingTheEngine.md)     | For working on Loom itself, and installing your own changes |
 | [Making a Game](Docs/MakingAGame.md)                 | Installing Loom and starting a game project                 |
+| [Native Mathematics](Docs/Math.md)                   | Vectors, matrices, rotations, transforms and batch maths    |
 
 
 ---

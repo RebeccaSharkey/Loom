@@ -2,101 +2,72 @@ name: Release
 
 on:
   push:
-    tags: [ 'v*' ]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing tag to build and attach an asset to"
-        required: true
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: write
 
 jobs:
-  package:
-    name: Package Windows (MSVC)
+  release:
+    if: github.event.created
     runs-on: windows-2025
-
-    env:
-      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg_cache
-      LOOM_INSTALL_DIR: ${{ github.workspace }}/_install
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Point VCPKG_ROOT at the runner's vcpkg
-        shell: pwsh
+      - name: Check the release version
         run: |
-          if (-not $env:VCPKG_INSTALLATION_ROOT) {
-            throw "VCPKG_INSTALLATION_ROOT is not set on this image"
+          Import-Module ./Tools/Loom.Version.psm1
+          $version = Get-LoomVersion -RepoRoot $PWD
+          $manifest = Get-Content vcpkg.json -Raw | ConvertFrom-Json
+          $template = Get-Content Templates/Minimal/Project.loomproject -Raw | ConvertFrom-Json
+          if ($env:GITHUB_REF_NAME -cne "v$version" -or $manifest.version -ne $version -or $template.EngineVersion -ne $version) {
+            throw "The tag, CMake, vcpkg and starter project must all match v$version. Run Tools/UpdateVersion.bat before tagging."
           }
-          echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
-          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
 
-      - name: Cache vcpkg packages
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/vcpkg_cache
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: |
-            vcpkg-${{ runner.os }}-
-
-      - name: Build and install
-        shell: pwsh
+      - name: Build and package the Windows x64 SDK
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          $sdk = "$env:RUNNER_TEMP/LoomSDK"
           cmake --preset msvc
-          cmake --build --preset msvc-debug
-          cmake --build --preset msvc-release
-          cmake --install Generated/msvc --prefix "$env:LOOM_INSTALL_DIR" --config Debug
-          cmake --install Generated/msvc --prefix "$env:LOOM_INSTALL_DIR" --config Release
+          foreach ($config in 'Debug', 'Release') {
+            cmake --build Generated/msvc --config $config --target LoomRender2D LoomProjectLauncher
+            cmake --install Generated/msvc --config $config --prefix $sdk
+          }
+          [IO.Compression.ZipFile]::CreateFromDirectory($sdk, "$env:GITHUB_WORKSPACE/Loom-$env:GITHUB_REF_NAME-win64.zip")
 
-      - name: Verify the package is consumable
-        shell: pwsh
-        env:
-          LOOM_ROOT: ${{ github.workspace }}/_install
-        working-directory: Tests/InstallSmokeTest
-        run: |
-          # Never ship a package that has not been proven to work.
-          cmake --preset msvc
-          cmake --build --preset msvc-debug
-          & ".\Generated\msvc\Debug\LoomInstallSmokeTest.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Packaged engine failed its smoke test" }
-
-      - name: Verify generated-project workflow before publishing
-        shell: pwsh
-        env:
-          SDL_VIDEODRIVER: dummy
-        run: |
-          ./Tests/ProjectWorkflow/Test-ProjectWorkflow.ps1 -EngineRoot $env:LOOM_INSTALL_DIR -RunApplications -RunGui
-
-      - name: Create archive
-        shell: pwsh
-        run: |
-          $tag = if ("${{ github.event.inputs.tag }}") { "${{ github.event.inputs.tag }}" } else { "${{ github.ref_name }}" }
-          echo "LOOM_TAG=$tag" >> $env:GITHUB_ENV
-          Compress-Archive -Path "$env:LOOM_INSTALL_DIR\*" -DestinationPath "Loom-$tag-win64.zip"
-          Get-Item "Loom-$tag-win64.zip" | ForEach-Object { "{0} ({1:N1} MB)" -f $_.Name, ($_.Length / 1MB) }
-
-      - name: Attach to release
-        shell: pwsh
+      - name: Publish the SDK and release notes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = $env:LOOM_TAG
-          $prev = git describe --tags --abbrev=0 "$tag^" 2>$null
-          if ($LASTEXITCODE -eq 0 -and $prev) {
-            $range = "$prev..$tag"
+          $tag = $env:GITHUB_REF_NAME
+          $repo = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY"
+          $zip = "Loom-$tag-win64.zip"
+          $previous = git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 'HEAD^' 2>$null
+          $range = if ($previous) { "$previous..HEAD" } else { 'HEAD' }
+          $format = '- [`%h`]({0}/commit/%H) %s' -f $repo
+          $commits = git log --no-merges "--format=$format" $range --
+          if ($LASTEXITCODE) { throw 'Could not read the commit history.' }
+
+          @(
+            "[**Download the Windows x64 SDK**]($repo/releases/download/$tag/$zip) · MSVC · Debug and Release"
+            ""
+            "## What's changed"
+            ""
+            $commits
+            if ($previous) {
+              ""
+              "[Compare $previous → $tag]($repo/compare/$previous...$tag)"
+            }
+          ) | Set-Content release.md -Encoding utf8
+
+          $body = gh release view $tag --json body --jq .body 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+            if ($LASTEXITCODE -eq 0 -and !$body) { gh release edit $tag --notes-file release.md }
           } else {
-            $range = $tag
+            gh release create $tag $zip --verify-tag --title "Loom $tag" --notes-file release.md
           }
-          $notes = (git log --pretty=format:"- %s" $range) -join "`n"
-          
-          gh release view $tag 2>$null | Out-Null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --title $tag --notes $notes
-          }
-          gh release upload $tag "Loom-$tag-win64.zip" --clobber

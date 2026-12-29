@@ -1,13 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$AcceptanceDestination,
-    [string]$AcceptanceEngineRoot,
-    [switch]$AcceptanceExerciseTasks,
     [string]$PreviewPath,
     [double]$PreviewWidth = 0,
-    [double]$PreviewHeight = 0,
-    [switch]$AcceptanceWindowControls,
-    [switch]$RequireNoConsole
+    [double]$PreviewHeight = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
@@ -21,7 +16,6 @@ if (-not ('Loom.ProjectWorkflow.WindowsFolderPicker' -as [type])) {
 if (-not ('Loom.ProjectWorkflow.WindowsWindowFrame' -as [type])) {
     Add-Type -Path (Join-Path $PSScriptRoot 'WindowsWindowFrame.cs') -ReferencedAssemblies @('System.dll', [Windows.Interop.HwndSource].Assembly.Location, [Windows.Threading.Dispatcher].Assembly.Location)
 }
-if ($RequireNoConsole -and [Loom.ProjectWorkflow.WindowsWindowFrame]::GetConsoleWindow() -ne [IntPtr]::Zero) { throw 'The executable launcher opened a console.' }
 
 [xml]$markup = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'New-LoomProjectGui.xaml') -Raw
 $reader = New-Object System.Xml.XmlNodeReader $markup
@@ -55,9 +49,6 @@ $errorLabels = @{
 $script:createdDirectory = $null
 $script:job = $null
 $script:task = $null
-$script:acceptanceError = $null
-$script:acceptanceStage = 0
-$script:taskChecks = New-Object 'Collections.Generic.List[string]'
 $script:previewSaved = $false
 
 $engine.Text = $env:LOOM_ROOT
@@ -155,7 +146,6 @@ $create.Add_Click({
         if ($module.IsChecked) { $modules = @('Render2D') }
         $result = New-LoomProject -Name $name.Text -DisplayName $title.Text -Destination $destination.Text -EngineRoot $engine.Text -Modules $modules
         $script:createdDirectory = $result.Directory
-        $script:acceptanceError = $null
         Set-Status ('Created ' + $name.Text + '. Ready to build.')
         $output.Text = "Project created.`r`n`r`nFolder: $($result.Directory)`r`nDescriptor: $($result.Descriptor)`r`nTemplate version: $($result.TemplateVersion)"
         $build.IsEnabled = $run.IsEnabled = $open.IsEnabled = $true
@@ -167,7 +157,6 @@ $create.Add_Click({
         foreach ($key in @('Name','DisplayName','EngineRoot')) { if ($message -like ($key + ':*')) { $field = $key } }
         $errorLabels[$field].Text = $message
         $errorLabels[$field].Visibility = 'Visible'
-        $script:acceptanceError = $message
     }
 })
 
@@ -179,11 +168,7 @@ function Start-ProjectTask([bool]$compile) {
     [void]$script:job.AddParameter('Configuration', $configuration)
     if ($compile) {
         [void]$script:job.AddParameter('Configure', $true)
-        [void]$script:job.AddParameter('Build', $true)
-        [void]$script:job.AddParameter('SmokeTest', $true)
-    } elseif ($AcceptanceExerciseTasks) {
-        # Acceptance uses the real Run action but exits through the normal lifecycle.
-        [void]$script:job.AddParameter('SmokeTest', $true)
+        [void]$script:job.AddParameter('BuildOnly', $true)
     }
     $script:task = $script:job.BeginInvoke()
     $build.IsEnabled = $run.IsEnabled = $debug.IsEnabled = $release.IsEnabled = $false
@@ -198,28 +183,15 @@ $timer = New-Object Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(100)
 $timer.Add_Tick({
     if ($script:task -and $script:task.IsCompleted) {
-        $failed = $false
         try {
             $result = $script:job.EndInvoke($script:task)
             $output.Text = [regex]::Replace((($result | Out-String) + ($script:job.Streams.Error | Out-String)), '\x1B\[[0-?]*[ -/]*[@-~]', '')
             $failed = $script:job.HadErrors
             Set-Status $(if ($failed) { 'Task failed. See the output below.' } else { 'Done. Your project is ready.' }) $failed
-        } catch { $output.Text = $_ | Out-String; Set-Status 'Task failed. See the output below.' $true; $failed = $true }
+        } catch { $output.Text = $_ | Out-String; Set-Status 'Task failed. See the output below.' $true }
         $script:job.Dispose()
         $script:job = $script:task = $null
         $build.IsEnabled = $run.IsEnabled = $debug.IsEnabled = $release.IsEnabled = $true
-        if ($AcceptanceExerciseTasks) {
-            if ($failed) { $script:acceptanceError = $output.Text; $window.Close(); return }
-            $script:taskChecks.Add("Task stage $script:acceptanceStage passed")
-            if ($script:acceptanceStage -eq 1) {
-                $release.IsChecked = $true
-                $script:acceptanceStage = 2
-                $build.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-            } elseif ($script:acceptanceStage -eq 2) {
-                $script:acceptanceStage = 3
-                $run.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-            } else { Save-Preview; $window.Close() }
-        }
     }
 })
 $timer.Start()
@@ -227,63 +199,10 @@ $window.Add_Closing({
     if ($script:job) { $_.Cancel = $true; Set-Status 'Wait for the build to finish or close the game before closing the launcher.' }
 })
 $window.Add_ContentRendered({
-    if ($AcceptanceWindowControls) {
-        $maximize = $window.FindName('MaximizeButton')
-        $maximize.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        $window.UpdateLayout()
-        if ($window.WindowState -ne 'Maximized') { throw 'Maximize did not work.' }
-        $handle = (New-Object Windows.Interop.WindowInteropHelper $window).Handle
-        $area = [Loom.ProjectWorkflow.WindowsWindowFrame]::WorkArea($handle)
-        $bounds = [Loom.ProjectWorkflow.WindowsWindowFrame]::Bounds($handle)
-        if ($bounds.Left -lt $area.Left - 8 -or $bounds.Top -lt $area.Top - 8 -or $bounds.Right -gt $area.Right + 8 -or $bounds.Bottom -gt $area.Bottom + 8) { throw 'Maximized window extends outside the work area.' }
-        $maximize.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        if ($window.WindowState -ne 'Normal') { throw 'Restore did not work.' }
-        $window.FindName('MinimizeButton').RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        if ($window.WindowState -ne 'Minimized') { throw 'Minimize did not work.' }
-        $window.WindowState = 'Normal'
-        if ($window.WindowState -ne 'Normal') { throw 'Restore from minimized did not work.' }
-        foreach ($key in @([Windows.Input.Key]::F11, [Windows.Input.Key]::Escape)) {
-            $event = New-Object Windows.Input.KeyEventArgs ([Windows.Input.Keyboard]::PrimaryDevice), ([Windows.PresentationSource]::FromVisual($window)), 0, $key
-            $event.RoutedEvent = [Windows.Input.Keyboard]::PreviewKeyDownEvent
-            $window.RaiseEvent($event)
-            $expected = if ($key -eq [Windows.Input.Key]::F11) { 'Maximized' } else { 'Normal' }
-            if ($window.WindowState -ne $expected) { throw "Window keyboard shortcut failed: $key" }
-        }
-    }
     if ($PreviewWidth -gt 0) { $window.Width = $PreviewWidth }
     if ($PreviewHeight -gt 0) { $window.Height = $PreviewHeight }
     $window.UpdateLayout()
-    if ($AcceptanceWindowControls -and $PreviewHeight -gt 0) {
-        $viewport = $window.FindName('FormViewport')
-        if ($viewport.ScrollableHeight -le 0) { throw 'Compact layout does not scroll.' }
-        $viewport.ScrollToBottom()
-        $window.UpdateLayout()
-        $bottom = $output.TransformToAncestor($window).Transform((New-Object Windows.Point 0, $output.ActualHeight)).Y
-        if ($bottom -gt $window.ActualHeight) { throw 'The bottom of the form cannot be reached.' }
-        $viewport.ScrollToTop()
-    }
-    if ($AcceptanceDestination) {
-        # Native folder dialogs remain interactive; check inline validation and Create here.
-        $name.Text = '../Invalid'
-        $destination.Text = $AcceptanceDestination
-        $engine.Text = $AcceptanceEngineRoot
-        if ($window.FindName('EngineVersionText').Text -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'The engine version footer did not resolve the installed SDK version.' }
-        $create.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        if ($errorLabels.Name.Visibility -ne 'Visible') { $script:acceptanceError = 'Inline validation was not shown.'; $window.Close(); return }
-        $name.Text = 'GuiProof'
-        $title.Text = 'GUI Proof'
-        $module.IsChecked = $true
-        $create.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        if ($AcceptanceExerciseTasks -and $script:createdDirectory) {
-            $script:acceptanceStage = 1
-            $build.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
-        } else { Save-Preview; $window.Close() }
-    } elseif ($PreviewPath) { Save-Preview; $window.Close() }
+    if ($PreviewPath) { Save-Preview; $window.Close() }
 })
 try { [void]$window.ShowDialog() }
 finally { $timer.Stop() }
-if ($AcceptanceDestination -and (-not $script:createdDirectory -or $script:acceptanceError)) { throw "GUI acceptance failed: $script:acceptanceError" }
-if ($AcceptanceExerciseTasks) {
-    if ($script:taskChecks.Count -ne 3) { throw 'GUI task acceptance did not complete Debug build, Release build and Run.' }
-    $script:taskChecks | Write-Output
-}

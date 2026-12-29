@@ -16,7 +16,14 @@ set(LOOMCORE_CORE_SOURCES
 # ----------- Math Module ----------- #
 set(LOOMCORE_MATH_SOURCES
         Public/Math/Math.h
-        Public/Math/MathTypes/Vector2.h
+        Public/Math/Scalar.h
+        Public/Math/Vector.h
+        Public/Math/Matrix.h
+        Public/Math/Quaternion.h
+        Public/Math/Transform.h
+        Public/Math/Batch.h
+
+        Private/Math/Batch.cpp
 )
 
 # ----------- Log Module ----------- #
@@ -101,6 +108,7 @@ set(LOOM_ENGINE_SOURCES
 
 # ----------- Create Static Library ----------- #
 add_library(LoomCore STATIC ${LOOM_ENGINE_SOURCES})
+include(Private/Math/SIMD/Backends.cmake)
 add_library(Loom::Core ALIAS LoomCore)
 set_target_properties(LoomCore PROPERTIES EXPORT_NAME Core)
 

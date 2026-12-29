@@ -26,8 +26,6 @@ namespace Loom.ProjectWorkflow
         }
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
         [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect rect);
-        [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
 
         public static Rect WorkArea(IntPtr window)
         {
@@ -36,12 +34,6 @@ namespace Loom.ProjectWorkflow
             if (!GetMonitorInfo(MonitorFromWindow(window, 2), ref info))
                 throw new InvalidOperationException("Cannot resolve the monitor work area.");
             return info.Work;
-        }
-        public static Rect Bounds(IntPtr window)
-        {
-            Rect bounds;
-            if (!GetWindowRect(window, out bounds)) throw new InvalidOperationException("Cannot resolve window bounds.");
-            return bounds;
         }
         public static void ConstrainMaximize(IntPtr window, IntPtr data)
         {

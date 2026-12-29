@@ -17,7 +17,6 @@ int main(int argc, char* argv[])
         for (int i = 1; i < argc; ++i)
         {
             const std::string_view argument(argv[i]);
-            if (argument == "--loom-smoke-test") Loom::Application::SmokeTest = true;
             if (argument == "--loom-packaged") Loom::Application::PackagedContent = true;
         }
         std::unique_ptr<Loom::Application> app(Loom::CreateApplication());

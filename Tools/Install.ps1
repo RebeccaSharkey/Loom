@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Prefix,   # optional, for scripted use later (CI)
+    [string]$Prefix,
     [switch]$Yes,
     [ValidateSet('Ask','Add','Skip')]
     [string]$StartMenu = 'Ask'

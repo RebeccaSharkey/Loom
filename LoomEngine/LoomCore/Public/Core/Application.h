@@ -40,7 +40,6 @@ namespace Loom
         virtual void OnUpdate(const float DeltaTime) {}
         virtual void OnShutdown() {}
         void RequestExit() { bIsRunning = false; }
-        static bool SmokeTest;
         static bool PackagedContent;
 
     private:

@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include "MathTypes/Vector2.h"
-
-namespace Loom::Math
-{
-
-}
+#include "Scalar.h"
+#include "Vector.h"
+#include "Matrix.h"
+#include "Quaternion.h"
+#include "Transform.h"
+#include "Batch.h"
 

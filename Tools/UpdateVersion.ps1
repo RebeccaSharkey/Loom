@@ -21,7 +21,10 @@ try {
     Write-Host "Updated Loom from $($result.PreviousVersion) to $($result.Version)." -ForegroundColor Green
     foreach ($file in $result.Files) { Write-Host "  $file" }
     Write-Host "Original files: $($result.BackupDirectory)"
-    Write-Host 'Run Install.bat to update your local SDK. Commit and release when ready.'
+    Write-Host 'Run Install.bat to update your local SDK if needed.'
+    Write-Host 'After committing and pushing the version change, publish the SDK with these commands.'
+    Write-Host "  git tag v$($result.Version)"
+    Write-Host "  git push origin v$($result.Version)"
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
     exit 1

@@ -27,7 +27,7 @@ function New-LoomProject {
     if (-not (Test-Path -LiteralPath $parent -PathType Container)) { throw "Destination: parent directory must exist: $parent" }
     $templateFiles = @('CMakeLists.txt','CMakePresets.json','Project.loomproject','Source/main.cpp','Content/welcome.txt','.gitignore','README.md',
         'Automation/Run.ps1','Automation/Run.bat','Automation/BuildAndRunDebug.bat','Automation/BuildAndRunRelease.bat',
-        'Automation/SmokeTest.bat','Automation/RunPackaged.bat')
+        'Automation/RunPackaged.bat')
     foreach ($required in $templateFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $TemplatePath $required) -PathType Leaf)) { throw "Template: missing $required in $TemplatePath" }
     }

@@ -14,7 +14,6 @@ Open the **Automation** folder and double-click an action:
 | BuildAndRunDebug.bat | Configure, build Debug, then launch |
 | BuildAndRunRelease.bat | Build Release, then launch |
 | Run.bat | Launch the existing Debug build |
-| SmokeTest.bat | Launch Debug, read starter content, then exit normally |
 | RunPackaged.bat | Launch Debug using content beside the executable |
 
 Use BuildAndRunDebug.bat once before the other actions. The console stays open

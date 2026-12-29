@@ -26,6 +26,8 @@ namespace Loom
     {
         window.reset(SDL_CreateWindow(spec.Title.c_str(), spec.Width, spec.Height, SDL_WINDOW_RESIZABLE));
         LOOM_VERIFY(window.get(), SDL_GetError());
+
+        //V-SYNC?
     }
 
     void SDLWindow::OnUpdate()

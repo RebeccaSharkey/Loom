@@ -19,7 +19,6 @@
 namespace Loom
 {
     Application* Application::Instance = nullptr;
-    bool Application::SmokeTest = false;
     bool Application::PackagedContent = false;
 
     Application::Application(const ApplicationSpecification &spec)
@@ -65,7 +64,6 @@ namespace Loom
         auto lastFrameTime = std::chrono::high_resolution_clock::now();
 
         OnStart();
-        if (SmokeTest) RequestExit();
 
         while (bIsRunning)
         {

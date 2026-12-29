@@ -3,7 +3,7 @@ param(
     [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
     [switch]$Configure,
     [switch]$Build,
-    [switch]$SmokeTest,
+    [switch]$BuildOnly,
     [switch]$Packaged
 )
 $ErrorActionPreference = 'Stop'
@@ -28,7 +28,7 @@ function Find-CMake {
 
 Push-Location $projectRoot
 try {
-    if ($Configure -or $Build) { $cmake = Find-CMake }
+    if ($Configure -or $Build -or $BuildOnly) { $cmake = Find-CMake }
     if ($Configure) {
         $preset = 'msvc'
         $personalPresets = Join-Path $projectRoot 'CMakeUserPresets.json'
@@ -39,12 +39,12 @@ try {
         & $cmake --preset $preset
         if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
     }
-    if ($Build) {
+    if ($Build -or $BuildOnly) {
         & $cmake --build --preset "msvc-$($Configuration.ToLowerInvariant())"
         if ($LASTEXITCODE -ne 0) { throw 'CMake build failed.' }
+        if ($BuildOnly) { return }
     }
     $arguments = @()
-    if ($SmokeTest) { $arguments += '--loom-smoke-test' }
     if ($Packaged) { $arguments += '--loom-packaged' }
     $executable = Join-Path $projectRoot "Generated/msvc/$Configuration/__LOOM_NAME__.exe"
     if (-not (Test-Path -LiteralPath $executable)) { throw 'Executable missing. Double-click Automation/BuildAndRunDebug.bat or BuildAndRunRelease.bat first.' }

@@ -91,9 +91,7 @@ Loom/
 ├── LoomEngine/
 │   ├── LoomCore/         Application, window, input, events, log, math
 │   └── LoomRender2D/     2D renderer (stub)
-├── Sandbox/              Test application for engine development
-├── Tests/
-│   └── InstallSmokeTest/ Builds against the INSTALLED engine, run by CI
+├── Sandbox/              Example application for engine development
 ├── Tools/                Build.bat, Install.bat and their PowerShell scripts
 ├── CMakePresets.json     Generator, toolchain and triplet
 └── vcpkg.json            Dependency manifest
@@ -138,8 +136,7 @@ they can coexist with Release in one install. Remove it and the second install
 silently overwrites the first, producing `_ITERATOR_DEBUG_LEVEL` link errors in
 consuming projects.
 
-**Static libraries only.** CI fails if any `.dll` or `.exp` appears under
-`Build\`.
+Loom builds static libraries for the SDK.
 
 ---
 
@@ -152,23 +149,25 @@ examples in both build/game guides. It validates all five files before writing,
 preserves their formatting, and restores earlier changes if a write fails.
 Backups are kept under `Generated/VersionUpdates`. Existing games, installed SDKs,
 descriptor schema versions and template-format versions are not modified.
-Run Install.bat afterwards, then commit/push and create the release tag.
+Run `Tools\Install.bat` if you also want to update your local SDK.
 
 For scripting, `UpdateVersion.bat -Version <version>` applies the same validation
 but fails without prompting when the value is invalid. The interactive workflow
 needs no terminal commands.
 
-Releases are produced by `.github/workflows/release.yml`, triggered by a version
-tag:
+Commit and push the version change. Tag that commit with the matching version
+and push the new tag. The example below reflects the current project version.
 
 ```powershell
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The workflow builds, installs, verifies the result against the smoke test, then
-attaches `Loom-v0.2.0-win64.zip` to the GitHub Release. Nothing is published
-unless a tag is pushed.
+Only a new version tag starts the [Release workflow](https://github.com/RebeccaSharkey/Loom/actions/workflows/release.yml).
+It checks the tag against CMake, vcpkg and the starter project, then builds the
+Windows x64 SDK in Debug and Release. GitHub publishes `Loom-v0.2.0-win64.zip`
+with a download link, linked commit titles since the previous version and a
+link to the full comparison. Merge commits are omitted from the list.
 
 ---
 
