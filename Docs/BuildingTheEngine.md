@@ -89,7 +89,8 @@ Loom/
 ├── CMake/                LoomConfig.cmake.in, LoomProject.cmake (shipped in the install)
 ├── Docs/                 This documentation
 ├── LoomEngine/
-│   ├── LoomCore/         Application, window, input, events, log, math
+│   ├── LoomCore/         Application, window, input, events, log
+│   ├── LoomMath/         Native mathematics and private SIMD implementations
 │   └── LoomRender2D/     2D renderer (stub)
 ├── Sandbox/              Example application for engine development
 ├── Tools/                Build.bat, Install.bat and their PowerShell scripts
@@ -99,6 +100,9 @@ Loom/
 
 `Sandbox` builds as part of the engine and is for trying things out. It is never
 installed.
+
+Every game links `Loom::Core` and `Loom::Math`. Core also links Math publicly
+so existing targets that link only Core can still use math through `LoomEngine.h`.
 
 ---
 

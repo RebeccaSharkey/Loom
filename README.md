@@ -41,12 +41,13 @@ What does not exist yet: the renderer, audio, asset loading, scripting.
 
 ## Modules
 
-Loom is split into modules. `Core` is always present; everything else is opt-in
-through your project's `.loomproject` descriptor.
+Every project includes `Core` and `Math`. List only optional modules in your
+project's `.loomproject` descriptor.
 
 | Module | Contents |
 |---|---|
-| `Loom::Core` | Application, window events, logging, paths, math, time |
+| `Loom::Core` | Application, window events, logging, paths, time |
+| `Loom::Math` | Scalars, vectors, matrices, rotations, transforms and batch operations |
 | `Loom::Render2D` | 2D rendering (stub — not yet implemented) |
 
 ---

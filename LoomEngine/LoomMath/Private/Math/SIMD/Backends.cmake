@@ -37,7 +37,7 @@ endif()
 
 set_property(SOURCE ${math_sources} APPEND PROPERTY COMPILE_OPTIONS ${no_lto})
 set_property(SOURCE ${math_sources} PROPERTY SKIP_UNITY_BUILD_INCLUSION ON)
-target_sources(LoomCore PRIVATE ${math_sources}
+target_sources(LoomMath PRIVATE ${math_sources}
     ${math_dir}/Features.h
     ${math_dir}/Kernels.h
     ${math_dir}/Portable.inl

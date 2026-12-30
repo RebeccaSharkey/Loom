@@ -30,8 +30,8 @@ and [Building the Engine](BuildingTheEngine.md), then open a fresh terminal.
 
 The parent directory must exist. The final destination must not exist, even if
 empty. The script prints a JSON result with Descriptor, Directory and
-TemplateVersion; failures return a nonzero status. Omit Modules for a Core-only
-project. Render2D is an optional stub, not a working renderer.
+TemplateVersion; failures return a nonzero status. Omit `-Modules` for a project
+with Core and Math. Render2D is an optional stub.
 
 For the launcher, double-click the installed
 `Loom.exe` at the root of your Loom SDK installation. 
@@ -134,9 +134,10 @@ See [descriptor schema](LoomProject.schema.json) and
 }
 ```
 
-Core is implicit. Modules is the only optional-module list; the helper validates
-names and links the corresponding installed targets. Editing the descriptor
-triggers reconfiguration on a normal build. Invalid JSON, required fields,
+Core and Math are always linked, even with `"Modules": []`. List only optional
+modules such as Render2D. The helper validates names and links the corresponding
+installed targets. Editing the descriptor triggers reconfiguration on a normal
+build. Invalid JSON, required fields,
 schema versions and module names fail with descriptor/field diagnostics.
 EngineVersion requires at least that patch in the same major/minor series.
 This version policy does not promise arbitrary compiler or future ABI compatibility.

@@ -1,8 +1,11 @@
 # Native mathematics
 
-Link `Loom::Core` and include `Math/Math.h`. No application, window or platform
-initialisation is needed. The value types and scalar functions are defined in
-the installed headers. Batch functions link from the static library.
+Every Loom project includes `LoomMath`. Include `Math/Math.h` or `LoomEngine.h`
+and call functions such as `Loom::Math::Dot(a, b)`. No descriptor changes are
+needed. A standalone CMake target can link `Loom::Math` directly.
+
+The value types and scalar functions are defined in the installed headers.
+Batch functions link from the LoomMath static library.
 
 For individual types, include `Math/Vector.h`, `Math/Matrix.h`,
 `Math/Quaternion.h` or `Math/Transform.h` directly. Scalar utilities and

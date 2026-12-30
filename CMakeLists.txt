@@ -18,14 +18,17 @@ set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT L
 
 ### INSTALLING ###
 # Install the libraries
+install(TARGETS LoomMath       EXPORT LoomMathTargets)
 install(TARGETS LoomCore       EXPORT LoomCoreTargets)
 install(TARGETS LoomRender2D   EXPORT LoomRender2DTargets)
 
 # Install the headers
-install(DIRECTORY LoomEngine/LoomCore/Public/          DESTINATION include/LoomCore FILES_MATCHING PATTERN "*.h")
+install(DIRECTORY LoomEngine/LoomMath/Public/           DESTINATION include/LoomMath FILES_MATCHING PATTERN "*.h")
+install(DIRECTORY LoomEngine/LoomCore/Public/           DESTINATION include/LoomCore FILES_MATCHING PATTERN "*.h")
 install(DIRECTORY LoomEngine/LoomRender2D/Include/      DESTINATION include/LoomRender2D FILES_MATCHING PATTERN "*.h")
 
 # Creates the package
+install(EXPORT LoomMathTargets     NAMESPACE Loom:: DESTINATION lib/cmake/Loom)
 install(EXPORT LoomCoreTargets     NAMESPACE Loom:: DESTINATION lib/cmake/Loom)
 install(EXPORT LoomRender2DTargets NAMESPACE Loom:: DESTINATION lib/cmake/Loom)
 

@@ -18,7 +18,7 @@ function New-LoomProject {
     if (-not $DisplayName) { $DisplayName = $Name }
     if ($DisplayName -match '[;\r\n]' -or $DisplayName -match '__LOOM_') { throw 'DisplayName: semicolons, newlines and template tokens are not supported.' }
     foreach ($module in $Modules) {
-        if ($module -cne 'Render2D') { throw "Modules: unknown module '$module'; supported: Render2D. Core is implicit." }
+        if ($module -cne 'Render2D') { throw "Modules: unknown module '$module'; supported: Render2D. Core and Math are implicit." }
     }
     if (@($Modules | Select-Object -Unique).Count -ne $Modules.Count) { throw 'Modules: duplicates are not allowed.' }
     $destinationPath = [IO.Path]::GetFullPath($Destination)

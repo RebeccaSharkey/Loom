@@ -214,7 +214,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <CheckBox x:Name="Render2DInput" Content="Render2D" TabIndex="6"/>
-                                <TextBlock Text="Optional module stub. Core is always included." Foreground="{StaticResource Muted}" FontSize="11" Margin="30,5,0,0"/>
+                                <TextBlock Text="Optional stub. Core and Math are always included." Foreground="{StaticResource Muted}" FontSize="11" Margin="30,5,0,0"/>
                             </StackPanel>
                             <Border Grid.Column="1" CornerRadius="6" Background="#353535" Padding="9,4" VerticalAlignment="Center"><TextBlock Text="OPTIONAL" FontSize="9" Foreground="#BABABA"/></Border>
                         </Grid>

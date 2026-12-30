@@ -69,7 +69,7 @@ try {
     foreach ($cfg in @('Debug','Release')) {
         Write-Host ""
         Write-Host "--- $cfg ---" -ForegroundColor Cyan
-        cmake --build --preset "msvc-$($cfg.ToLower())"
+        cmake --build --preset $cfg
         if ($LASTEXITCODE -ne 0) { throw "Build ($cfg) failed." }
         cmake --install $BuildDir --prefix $Prefix --config $cfg
         if ($LASTEXITCODE -ne 0) { throw "Install ($cfg) failed." }

@@ -17,11 +17,11 @@ try {
     cmake --preset msvc
     if ($LASTEXITCODE -ne 0) { throw "Configure failed." }
 
-    $configs = if ($Config -eq 'Both') { @('Debug','Release') } else { @($Config) }
+    $configs = 'Debug','Release' | Where-Object { $Config -eq 'Both' -or $Config -eq $_ }
     foreach ($cfg in $configs) {
         Write-Host ""
         Write-Host "--- $cfg ---" -ForegroundColor Cyan
-        cmake --build --preset "msvc-$($cfg.ToLower())"
+        cmake --build --preset $cfg
         if ($LASTEXITCODE -ne 0) { throw "Build ($cfg) failed." }
     }
 }

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Core/Types.h"
+#include "ScalarTypes.h"
 #include <cmath>
 #include <concepts>
 #include <limits>

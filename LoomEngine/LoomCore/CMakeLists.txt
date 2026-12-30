@@ -13,19 +13,6 @@ set(LOOMCORE_CORE_SOURCES
         Private/Core/Paths.cpp
 )
 
-# ----------- Math Module ----------- #
-set(LOOMCORE_MATH_SOURCES
-        Public/Math/Math.h
-        Public/Math/Scalar.h
-        Public/Math/Vector.h
-        Public/Math/Matrix.h
-        Public/Math/Quaternion.h
-        Public/Math/Transform.h
-        Public/Math/Batch.h
-
-        Private/Math/Batch.cpp
-)
-
 # ----------- Log Module ----------- #
 set(LOOMCORE_LOG_SOURCES
         Public/Log/LogMessage.h
@@ -97,7 +84,6 @@ set(LOOMCORE_MINIMUM_SOURCES
 set(LOOM_ENGINE_SOURCES
         ${LOOMCORE_MINIMUM_SOURCES}
         ${LOOMCORE_CORE_SOURCES}
-        ${LOOMCORE_MATH_SOURCES}
         ${LOOMCORE_LOG_SOURCES}
         ${LOOMCORE_EVENT_SOURCES}
         ${LOOMCORE_INPUT_SOURCES}
@@ -108,12 +94,11 @@ set(LOOM_ENGINE_SOURCES
 
 # ----------- Create Static Library ----------- #
 add_library(LoomCore STATIC ${LOOM_ENGINE_SOURCES})
-include(Private/Math/SIMD/Backends.cmake)
 add_library(Loom::Core ALIAS LoomCore)
 set_target_properties(LoomCore PROPERTIES EXPORT_NAME Core)
 
 find_package(SDL3 CONFIG REQUIRED)
-target_link_libraries(LoomCore PRIVATE SDL3::SDL3)
+target_link_libraries(LoomCore PUBLIC Loom::Math PRIVATE SDL3::SDL3)
 target_compile_definitions(LoomCore PRIVATE SDL_MAIN_HANDLED)
 
 # PUBLIC: anything linking LoomCore is compiled as C++20 as well.

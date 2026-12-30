@@ -25,7 +25,7 @@ The helper chooses the personal `loom-local` preset when present, otherwise
 CMake tools. Command-line configure/build remains available through CMake presets.
 
 Edit the `.loomproject` to change the display title, content root or modules.
-Core is implicit; the currently available optional module is Render2D (a stub).
+Core and Math are always included. Only Render2D (a stub) is optional.
 A normal build notices descriptor edits and reruns CMake. EngineVersion is the
 minimum patch version in the same major/minor series; it is not an ABI promise.
 
