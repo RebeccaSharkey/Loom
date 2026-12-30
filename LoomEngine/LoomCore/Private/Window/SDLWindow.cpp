@@ -35,13 +35,7 @@ namespace Loom
 
     WindowID SDLWindow::GetID() const
     {
-        // Forcing Static Cast they are both uint32_t
-        return static_cast<WindowID>(SDL_GetWindowID(window.get()));
-    }
-
-    void SDLWindow::OnUpdate()
-    {
-
+        return WindowID{SDL_GetWindowID(window.get())};
     }
 
     void SDLWindow::SetWidth(uint32 width)

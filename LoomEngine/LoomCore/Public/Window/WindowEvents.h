@@ -6,10 +6,8 @@
 
 namespace Loom
 {
-    struct ApplicationQuitRequestedEvent {};
-    struct WindowCloseRequestedEvent{ WindowID windowID; };
+    struct WindowCloseRequestedEvent { WindowID windowID; };
     struct WindowGainedFocusEvent { WindowID windowID; };
     struct WindowLostFocusEvent { WindowID windowID; };
-    //struct WindowResizedEvent { uint32 Width, Height; };
 }
 

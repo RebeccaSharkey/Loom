@@ -2,6 +2,7 @@
 set(LOOMCORE_CORE_SOURCES
         Public/Core/Core.h
         Public/Core/Application.h
+        Public/Core/ApplicationEvents.h
         Public/Core/Assert.h
         Public/Core/Types.h
         Public/Core/Time.h

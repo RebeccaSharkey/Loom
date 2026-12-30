@@ -2,6 +2,7 @@
 
 #include "PlatformUtils.h"
 
+#include "Core/ApplicationEvents.h"
 #include "Core/Assert.h"
 #include "Events/EventBus.h"
 #include "Window/WindowEvents.h"
@@ -24,27 +25,27 @@ Loom::PlatformContext::~PlatformContext()
 
 void Loom::PlatformContext::PollEvents()
 {
-    SDL_Event event{0};
+    LOOM_ASSERT(SDL_IsMainThread(), "Platform events must be polled on the video thread");
+    SDL_Event event{};
 
     while (SDL_PollEvent(&event))
     {
         switch (event.type)
         {
-
         case SDL_EVENT_QUIT:
             EventBus::Enqueue(ApplicationQuitRequestedEvent{});
             break;
 
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-            EventBus::Enqueue(WindowCloseRequestedEvent{event.window.windowID});
+            EventBus::Enqueue(WindowCloseRequestedEvent{WindowID{event.window.windowID}});
             break;
 
         case SDL_EVENT_WINDOW_FOCUS_GAINED:
-            EventBus::Enqueue(WindowGainedFocusEvent{event.window.windowID});
+            EventBus::Enqueue(WindowGainedFocusEvent{WindowID{event.window.windowID}});
             break;
 
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-            EventBus::Enqueue(WindowLostFocusEvent{event.window.windowID});
+            EventBus::Enqueue(WindowLostFocusEvent{WindowID{event.window.windowID}});
             break;
 
         default:

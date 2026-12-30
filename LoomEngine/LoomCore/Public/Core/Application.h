@@ -50,7 +50,7 @@ namespace Loom
         EventSink ApplicationEvents;
 
         void Run();
-        void BindWindowEvents();
+        void BindEvents();
    };
 
     // To be defined in the client (Editor, Game, App...)

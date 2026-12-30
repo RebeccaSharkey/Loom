@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 // Public Sources
+#include "Core/ApplicationEvents.h"
 #include "Core/Time.h"
 #include "Core/Paths.h"
 #include "Window/WindowEvents.h"
@@ -35,18 +36,19 @@ namespace Loom
         LOOM_ASSERT(!Instance, "Application already exists");
         Instance = this;
 
-        BindWindowEvents();
-
         m_PlatformContext = std::make_unique<PlatformContext>();
 
         m_Window.reset(Window::Create(m_Specification.WindowSpec));
         LOOM_ASSERT(m_Window, "Application::Application - Failed to create window");
+        BindEvents();
 
         // TODO: Init Renderer
     }
 
     Application::~Application()
     {
+        ApplicationEvents.UnsubscribeAll();
+
         // TODO: Shutdown Renderer
         m_Window.reset();
         m_PlatformContext.reset();
@@ -74,10 +76,7 @@ namespace Loom
             lastFrameTime = currentTime;
             Time::UpdateTime(deltaTime);
 
-            //Input
-            //Input::BeginFrame();
-
-            // Platform Events (Window/Input/etc.) Events
+            // TODO: Begin the input frame here, before polling devices.
             m_PlatformContext->PollEvents();
 
             // Flush Events (A.K.A actually deliver events)
@@ -89,15 +88,22 @@ namespace Loom
                 break;
             }
 
-            // Game Loop Update
             OnUpdate(static_cast<float>(deltaTime));
         }
 
         OnShutdown();
     }
 
-    void Application::BindWindowEvents()
+    void Application::BindEvents()
     {
+        const WindowID mainWindowID = m_Window->GetID();
+        ApplicationEvents.Subscribe<WindowCloseRequestedEvent>(
+            [this, mainWindowID](const WindowCloseRequestedEvent& event)
+            {
+                if (event.windowID == mainWindowID)
+                    RequestExit();
+            }, EventPriority::Engine);
+
         ApplicationEvents.Subscribe<ApplicationQuitRequestedEvent>([this](const ApplicationQuitRequestedEvent&)
         {
             RequestExit();

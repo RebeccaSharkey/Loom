@@ -68,6 +68,8 @@ namespace Loom
         template<typename EventT>
         static void Enqueue(const EventT& event);
 
+        // Deliver the current queue in order. Events enqueued by listeners wait
+        // for the next flush, normally after the next frame's platform poll.
         static void Flush();
 
         static size_t GetListenerCount(EventID id);

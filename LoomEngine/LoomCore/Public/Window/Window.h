@@ -33,8 +33,6 @@ namespace Loom
 
         virtual WindowID GetID() const = 0;
 
-        virtual void OnUpdate() = 0;
-
         virtual uint32 GetWidth() const = 0;
         virtual void SetWidth(uint32 width) = 0;
 

@@ -19,7 +19,6 @@ namespace Loom
 
     public:
         WindowID GetID() const override;
-        void OnUpdate() override;
 
         void SetWidth(uint32 width) override;
         uint32 GetWidth() const override;
