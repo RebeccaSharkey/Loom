@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(Loom LANGUAGES CXX VERSION 0.3.0 DESCRIPTION "Loom Engine")
+project(Loom LANGUAGES CXX VERSION 0.3.1 DESCRIPTION "Loom Engine")
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 

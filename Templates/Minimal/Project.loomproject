@@ -1,6 +1,6 @@
 {
   "FileVersion": 1,
-  "EngineVersion": "0.3.0",
+  "EngineVersion": "0.3.1",
   "Name": "__LOOM_NAME__",
   "DisplayName": "__LOOM_NAME__",
   "ContentRoot": "Content",

@@ -125,7 +125,7 @@ See [descriptor schema](LoomProject.schema.json) and
 ```json
 {
   "FileVersion": 1,
-  "EngineVersion": "0.3.0",
+  "EngineVersion": "0.3.1",
   "Name": "MyGame",
   "DisplayName": "My Game",
   "ContentRoot": "Content",
