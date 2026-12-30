@@ -142,26 +142,20 @@ Loom builds static libraries for the SDK.
 
 ## Releasing
 
-Double-click `Tools\UpdateVersion.bat` and enter the next `major.minor.patch`
-version. Invalid, equal or lower versions are rejected and the prompt repeats.
-The tool updates CMake, vcpkg metadata, the starter descriptor and the version/tag
-examples in both build/game guides. It validates all five files before writing,
-preserves their formatting, and restores earlier changes if a write fails.
-Backups are kept under `Generated/VersionUpdates`. Existing games, installed SDKs,
-descriptor schema versions and template-format versions are not modified.
-Run `Tools\Install.bat` if you also want to update your local SDK.
+1. Commit the changes you want to ship on `main`. Start with a clean working tree.
+2. Double-click `Tools\UpdateVersion.bat` and enter the next `major.minor.patch`
+   version without a `v` prefix. **Pressing Enter starts publication.**
 
-For scripting, `UpdateVersion.bat -Version <version>` applies the same validation
-but fails without prompting when the value is invalid. The interactive workflow
-needs no terminal commands.
+The updater checks `origin/main` and the proposed tag, then updates CMake, vcpkg,
+the starter descriptor and both guides. It commits those five files, pushes
+`main`, tags that exact commit and pushes the tag. Backups are stored in
+`Generated/VersionUpdates`. If the commit fails, the updater restores the version
+files and stops. To update your local SDK, run `Tools\Install.bat`.
 
-Commit and push the version change. Tag that commit with the matching version
-and push the new tag. The example below reflects the current project version.
-
-```powershell
-git tag v0.3.0
-git push origin v0.3.0
-```
+If a push fails, leave the release commit at the tip of `main` and run the
+updater again with the same version. It resumes without another commit and
+never replaces a published tag. For scripting, `UpdateVersion.bat -Version <version>`
+performs the same release without prompting for a version.
 
 Only a new version tag starts the [Release workflow](https://github.com/RebeccaSharkey/Loom/actions/workflows/release.yml).
 It checks the tag against CMake, vcpkg and the starter project, then builds the

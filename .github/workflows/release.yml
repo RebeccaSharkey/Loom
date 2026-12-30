@@ -24,7 +24,7 @@ jobs:
           $manifest = Get-Content vcpkg.json -Raw | ConvertFrom-Json
           $template = Get-Content Templates/Minimal/Project.loomproject -Raw | ConvertFrom-Json
           if ($env:GITHUB_REF_NAME -cne "v$version" -or $manifest.version -ne $version -or $template.EngineVersion -ne $version) {
-            throw "The tag, CMake, vcpkg and starter project must all match v$version. Run Tools/UpdateVersion.bat before tagging."
+            throw "The tag, CMake, vcpkg and starter project must all match v$version. Use Tools/UpdateVersion.bat to create the release commit and tag."
           }
 
       - name: Build and package the Windows x64 SDK

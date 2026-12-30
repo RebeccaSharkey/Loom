@@ -9,24 +9,29 @@ function Get-LoomVersion {
     return $matches[0].Groups[1].Value
 }
 
-function Set-LoomVersion {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][AllowEmptyString()][string]$Version
-    )
-    $ErrorActionPreference = 'Stop'
-    $RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
-    $current = Get-LoomVersion -RepoRoot $RepoRoot
-    $Version = $Version.Trim()
+function Assert-LoomVersionIncrease([string]$Version, [string]$Current) {
     if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
         throw [ArgumentException]::new('Enter a version as major.minor.patch, without a v prefix, leading zeros or suffixes.')
     }
     try { $parsed = [version]::Parse($Version) }
     catch { throw [ArgumentException]::new('Version components must be valid non-negative 32-bit numbers.') }
-    if ($parsed -le [version]::Parse($current)) {
-        throw [ArgumentException]::new("The new version must be greater than $current. You entered $Version.")
+    if ($parsed -le [version]::Parse($Current)) {
+        throw [ArgumentException]::new("The new version must be greater than $Current. You entered $Version.")
     }
+}
+
+function Set-LoomVersion {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Version,
+        [string]$CommitMessage
+    )
+    $ErrorActionPreference = 'Stop'
+    $RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
+    $current = Get-LoomVersion -RepoRoot $RepoRoot
+    $Version = $Version.Trim()
+    Assert-LoomVersionIncrease $Version $current
 
     $number = '[0-9]+\.[0-9]+\.[0-9]+'
     $rules = [ordered]@{
@@ -34,11 +39,7 @@ function Set-LoomVersion {
         'vcpkg.json' = @('("version"\s*:\s*")(' + $number + ')(")')
         'Templates/Minimal/Project.loomproject' = @('("EngineVersion"\s*:\s*")(' + $number + ')(")')
         'Docs/MakingAGame.md' = @('("EngineVersion"\s*:\s*")(' + $number + ')(")')
-        'Docs/BuildingTheEngine.md' = @(
-            ('(?m)^([ \t]*git[ \t]+tag[ \t]+v)(' + $number + ')([ \t]*\r?$)'),
-            ('(?m)^([ \t]*git[ \t]+push[ \t]+origin[ \t]+v)(' + $number + ')([ \t]*\r?$)'),
-            ('(Loom-v)(' + $number + ')(-win64\.zip)')
-        )
+        'Docs/BuildingTheEngine.md' = @('(Loom-v)(' + $number + ')(-win64\.zip)')
     }
     $plans = New-Object 'Collections.Generic.List[object]'
     foreach ($relative in $rules.Keys) {
@@ -82,6 +83,11 @@ function Set-LoomVersion {
             [IO.File]::Replace($staged, $plan.Path, $backup)
             $committed.Add($plan)
         }
+        if ($CommitMessage) {
+            $files = @($rules.Keys)
+            & git -C $RepoRoot commit --only -m $CommitMessage -- @files | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw 'Git could not commit the version change.' }
+        }
     } catch {
         $failure = $_.Exception.Message
         $rollbackErrors = @()
@@ -98,4 +104,4 @@ function Set-LoomVersion {
     [pscustomobject]@{ PreviousVersion = $current; Version = $Version; Files = @($rules.Keys); BackupDirectory = (Join-Path $backupRoot 'Original') }
 }
 
-Export-ModuleMember -Function Get-LoomVersion, Set-LoomVersion
+Export-ModuleMember -Function Get-LoomVersion, Assert-LoomVersionIncrease, Set-LoomVersion
