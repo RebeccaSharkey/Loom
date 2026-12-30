@@ -51,9 +51,6 @@ namespace Loom
 
         void Run();
         void BindWindowEvents();
-
-        // Window Events
-        void OnWindowClosed();
    };
 
     // To be defined in the client (Editor, Game, App...)

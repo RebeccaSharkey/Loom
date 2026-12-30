@@ -5,11 +5,11 @@
 // Dependencies
 #include <chrono>
 #include <memory>
+#include <stdexcept>
 
 // Public Sources
 #include "Core/Time.h"
 #include "Core/Paths.h"
-#include <stdexcept>
 #include "Window/WindowEvents.h"
 #include "Window/Window.h"
 
@@ -74,10 +74,22 @@ namespace Loom
             lastFrameTime = currentTime;
             Time::UpdateTime(deltaTime);
 
-            // Window and Input Events
-            m_Window->PollEvents();
+            //Input
+            //Input::BeginFrame();
+
+            // Platform Events (Window/Input/etc.) Events
+            m_PlatformContext->PollEvents();
+
+            // Flush Events (A.K.A actually deliver events)
             EventBus::Flush();
 
+            // Exit before updating game, if events stopped game.
+            if (!bIsRunning)
+            {
+                break;
+            }
+
+            // Game Loop Update
             OnUpdate(static_cast<float>(deltaTime));
         }
 
@@ -86,15 +98,10 @@ namespace Loom
 
     void Application::BindWindowEvents()
     {
-        ApplicationEvents.Subscribe<WindowCloseEvent>([this](const WindowCloseEvent&)
+        ApplicationEvents.Subscribe<ApplicationQuitRequestedEvent>([this](const ApplicationQuitRequestedEvent&)
         {
-            OnWindowClosed();
-        }, EventPriority::Late);
-    }
-
-    void Application::OnWindowClosed()
-    {
-        bIsRunning = false;
+            RequestExit();
+        }, EventPriority::Engine);
     }
 }
 

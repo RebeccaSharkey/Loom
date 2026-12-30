@@ -15,6 +15,8 @@ namespace Loom
 
         PlatformContext(const PlatformContext&) = delete;
         PlatformContext& operator=(const PlatformContext&) = delete;
+
+        void PollEvents();
     };
 
     struct PlatformDestroyer

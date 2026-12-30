@@ -3,8 +3,6 @@
 #include "SDLWindow.h"
 #include "SDL3/SDL.h"
 
-#include "Window/WindowEvents.h"
-
 namespace Loom
 {
     Window *Window::Create(const WindowSpecification &spec)
@@ -24,41 +22,26 @@ namespace Loom
 
     void SDLWindow::CreateSDLWindow(const WindowSpecification &spec)
     {
-        window.reset(SDL_CreateWindow(spec.Title.c_str(), spec.Width, spec.Height, SDL_WINDOW_RESIZABLE));
+        //TODO - Take in flags from spec, maybe...? I could make an enum and then convert that enum to flags with the utils
+
+        window.reset(SDL_CreateWindow(spec.Title.c_str(), spec.Width, spec.Height, 0));
         LOOM_VERIFY(window.get(), SDL_GetError());
 
-        //V-SYNC?
+        if (!SDL_SetHint(SDL_HINT_RENDER_VSYNC, spec.VSync ? "1" : "0"))
+        {
+            LOOM_LOG_WARNING("Window", "Failed to Enable V-SYNC");
+        }
+    }
+
+    WindowID SDLWindow::GetID() const
+    {
+        // Forcing Static Cast they are both uint32_t
+        return static_cast<WindowID>(SDL_GetWindowID(window.get()));
     }
 
     void SDLWindow::OnUpdate()
     {
 
-    }
-
-    void SDLWindow::PollEvents()
-    {
-        SDL_Event event{0};
-        while (SDL_PollEvent(&event))
-        {
-            switch (event.type)
-            {
-
-                case SDL_EVENT_QUIT:
-                    DispatchEvent(WindowCloseEvent());
-                    break;
-
-                case SDL_EVENT_WINDOW_FOCUS_GAINED:
-                    DispatchEvent(WindowGainedFocusEvent());
-                    break;
-
-                case SDL_EVENT_WINDOW_FOCUS_LOST:
-                    DispatchEvent(WindowLostFocusEvent());
-                    break;
-
-                default:
-                    break;
-            }
-        }
     }
 
     void SDLWindow::SetWidth(uint32 width)

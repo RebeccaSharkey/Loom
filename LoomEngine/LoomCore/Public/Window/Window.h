@@ -17,6 +17,13 @@ namespace Loom
             : Title(title), Width(width), Height(height), VSync(vSync) {};
     };
 
+    struct WindowID
+    {
+        uint32 Value = 0;
+
+        bool operator==(const WindowID&) const = default;
+    };
+
     // Interface for desktop window
     class Window
     {
@@ -24,7 +31,8 @@ namespace Loom
         static Window* Create(const WindowSpecification& spec = WindowSpecification());
         virtual ~Window() = default;
 
-        virtual void PollEvents() = 0;
+        virtual WindowID GetID() const = 0;
+
         virtual void OnUpdate() = 0;
 
         virtual uint32 GetWidth() const = 0;

@@ -2,8 +2,6 @@
 #pragma once
 
 #include "Window/Window.h"
-
-#include "Events/EventBus.h"
 #include "../Utilities/PlatformUtils.h"
 
 namespace Loom
@@ -17,21 +15,11 @@ namespace Loom
 
     private:
         SDLWindowPtr window;
-
         void CreateSDLWindow(const WindowSpecification &spec);
 
-
-        // --- Event Handling ---
-
-        template<typename EventT>
-        void DispatchEvent(const EventT& event)
-        {
-            EventBus::Broadcast(event);
-        }
-
     public:
-        virtual void OnUpdate() override;
-        virtual void PollEvents() override;
+        WindowID GetID() const override;
+        void OnUpdate() override;
 
         void SetWidth(uint32 width) override;
         uint32 GetWidth() const override;

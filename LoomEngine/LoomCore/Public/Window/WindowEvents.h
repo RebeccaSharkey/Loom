@@ -2,13 +2,14 @@
 
 #pragma once
 
-#include "Core/Types.h"
+#include "Window.h"
 
 namespace Loom
 {
-    struct WindowCloseEvent {};
-    struct WindowGainedFocusEvent {};
-    struct WindowLostFocusEvent {};
-    struct WindowResizedEvent { uint32 Width, Height; };
+    struct ApplicationQuitRequestedEvent {};
+    struct WindowCloseRequestedEvent{ WindowID windowID; };
+    struct WindowGainedFocusEvent { WindowID windowID; };
+    struct WindowLostFocusEvent { WindowID windowID; };
+    //struct WindowResizedEvent { uint32 Width, Height; };
 }
 
