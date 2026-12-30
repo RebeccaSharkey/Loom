@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Math/ScalarTypes.h"
+#include "ScalarTypes.h"
 
 namespace Loom::Math::Detail
 {

@@ -1,6 +1,6 @@
 // © 2025 Ctrl Alt Delete Games. All rights reserved.
 
-#include "Math/Batch.h"
+#include "Batch.h"
 #include "SIMD/Kernels.h"
 
 namespace Loom::Math::Batch

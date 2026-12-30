@@ -7,7 +7,7 @@
 #include "Core/Types.h"
 #include "Core/Time.h"
 
-#include "Math/Math.h"
+#include "LoomMath.h"
 
 #include "Events/EventType.h"
 

@@ -1,18 +1,18 @@
 # Native mathematics
 
-Every Loom project includes `LoomMath`. Include `Math/Math.h` or `LoomEngine.h`
+Every Loom project includes `LoomMath`. Include `LoomMath.h` or `LoomEngine.h`
 and call functions such as `Loom::Math::Dot(a, b)`. No descriptor changes are
 needed. A standalone CMake target can link `Loom::Math` directly.
 
 The value types and scalar functions are defined in the installed headers.
 Batch functions link from the LoomMath static library.
 
-For individual types, include `Math/Vector.h`, `Math/Matrix.h`,
-`Math/Quaternion.h` or `Math/Transform.h` directly. Scalar utilities and
-batch operations are available in `Math/Scalar.h` and `Math/Batch.h`.
+For individual types, include `Vector.h`, `Matrix.h`, `Quaternion.h` or
+`Transform.h` directly. Scalar utilities and batch operations are available
+in `Scalar.h` and `Batch.h`.
 
 ```cpp
-#include "Math/Math.h"
+#include "LoomMath.h"
 
 using namespace Loom;
 

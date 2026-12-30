@@ -1,15 +1,15 @@
 add_library(LoomMath STATIC
-        Public/Math/Math.h
-        Public/Math/ScalarTypes.h
-        Public/Math/Scalar.h
-        Public/Math/Vector.h
-        Public/Math/Matrix.h
-        Public/Math/Quaternion.h
-        Public/Math/Transform.h
-        Public/Math/Batch.h
-        Private/Math/Batch.cpp
+        Public/LoomMath.h
+        Public/ScalarTypes.h
+        Public/Scalar.h
+        Public/Vector.h
+        Public/Matrix.h
+        Public/Quaternion.h
+        Public/Transform.h
+        Public/Batch.h
+        Private/Batch.cpp
 )
-include(Private/Math/SIMD/Backends.cmake)
+include(Private/SIMD/Backends.cmake)
 
 add_library(Loom::Math ALIAS LoomMath)
 set_target_properties(LoomMath PROPERTIES EXPORT_NAME Math)
