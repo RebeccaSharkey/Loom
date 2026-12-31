@@ -368,10 +368,7 @@ namespace Loom
         TVector ApplyRadialDeadzone(T inner, T outer = 1) const
             requires(N == 2 && std::floating_point<T>)
         {
-            if (!(inner >= 0 && inner < outer && outer <= 1))
-            {
-                throw std::domain_error("Invalid deadzone thresholds");
-            }
+            Math::Detail::ValidateDeadzoneThresholds(inner, outer);
             TVector unit;
             if (!TryNormalize(unit))
             {

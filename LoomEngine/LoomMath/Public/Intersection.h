@@ -21,18 +21,84 @@ namespace Loom::Math
             return true;
         }
 
-        template <std::floating_point T>
-        bool QuadraticRoots(T a, T b, T c, std::array<T, 2>& roots)
+        template <std::floating_point T, size_t N>
+        bool RadialRoots(const TVector<T, N>& offset, const TVector<T, N>& direction, T radius, std::array<T, 2>& roots)
         {
-            // Solve a*t*t + 2*b*t + c = 0.
-            const T discriminant = b * b - a * c;
-            if (!(a > 0 && discriminant >= 0) || !IsFinite(discriminant))
+            const T speed = direction.Length();
+            if (!(speed > 0) || !IsFinite(speed))
             {
                 return false;
             }
-            const T q = -b - std::copysign(Sqrt(discriminant), b);
-            const T x = q / a, y = q == 0 ? -b / a : c / q;
-            roots = {Min(x, y), Max(x, y)};
+            const auto unit = direction / speed;
+            // Measure perpendicular separation directly. Squaring the distance
+            // along the ray would erase a small radius at large distances.
+            T separation;
+            if constexpr (N == 2)
+            {
+                separation = Abs(offset.Cross(unit));
+            }
+            else
+            {
+                separation = offset.Cross(unit).Length();
+            }
+            if (!(separation <= radius))
+            {
+                // A non-axis-aligned tangent can round one representable value
+                // above its radius during projection. Keep this local to the
+                // cylinder/sphere radius, never the distance along the ray.
+                size_t nonzeroComponents = 0;
+                for (size_t i = 0; i < N; ++i)
+                {
+                    nonzeroComponents += direction[i] != 0;
+                }
+                if (nonzeroComponents <= 1 || radius == 0 || !IsFinite(separation) ||
+                    !(separation <= std::nextafter(radius, std::numeric_limits<T>::infinity())))
+                {
+                    return false;
+                }
+                separation = radius;
+            }
+            const T centre = -offset.Dot(unit);
+            const T halfChord =
+                radius == 0 ? T(0) : radius * Sqrt((radius - separation) / radius) * Sqrt(1 + separation / radius);
+            T entry = centre - halfChord;
+            T exit = centre + halfChord;
+            // Recover the root near zero without subtracting nearly equal values.
+            const T length = offset.Length();
+            const auto recoverNearRoot = [&](T otherRoot)
+            {
+                const T difference = (length - radius) / otherRoot;
+                return difference * length + difference * radius;
+            };
+            if (centre > 0 && exit != 0 && Abs(entry) < Abs(exit) / 2)
+            {
+                entry = recoverNearRoot(exit);
+            }
+            else if (centre < 0 && entry != 0 && Abs(exit) < Abs(entry) / 2)
+            {
+                exit = recoverNearRoot(entry);
+            }
+            roots = {entry / speed, exit / speed};
+            return true;
+        }
+
+        template <std::floating_point T>
+        bool TryCrossingParameters(const TVector2<T>& directionA, const TVector2<T>& directionB,
+                                   const TVector2<T>& offset, T& parameterA, T& parameterB)
+        {
+            const T cross = directionA.Cross(directionB);
+            if (cross == 0 || !IsFinite(cross))
+            {
+                return false;
+            }
+            const T a = offset.Cross(directionB) / cross;
+            const T b = offset.Cross(directionA) / cross;
+            if (!(a >= 0 && a <= 1 && b >= 0 && b <= 1))
+            {
+                return false;
+            }
+            parameterA = a;
+            parameterB = b;
             return true;
         }
     } // namespace Detail
@@ -98,78 +164,109 @@ namespace Loom::Math
         {
             return false;
         }
-        const auto delta = ray.Origin - ball.Centre;
-        std::array<T, 2> roots;
-        if (!Detail::QuadraticRoots(ray.Direction.LengthSquared(), delta.Dot(ray.Direction),
-                                    delta.LengthSquared() - ball.Radius * ball.Radius, roots))
+        using W = Detail::QueryReal<T>;
+        using WideVector = TVector<W, N>;
+        const WideVector offset = WideVector(ray.Origin) - WideVector(ball.Centre);
+        const WideVector direction(ray.Direction);
+        const W radius = ball.Radius;
+        const W radiusSquared = radius * radius;
+        // A boundary origin is already a surface hit, including oblique tangents.
+        if ((radiusSquared > 0 && IsFinite(radiusSquared) && offset.LengthSquared() == radiusSquared) ||
+            offset.Length() == radius)
+        {
+            return Detail::SetRayHit(ray, T(0), TVector<T, N>(offset.Normalized()), hit, maximum);
+        }
+        std::array<W, 2> roots;
+        if (!Detail::RadialRoots(offset, direction, W(ball.Radius), roots))
         {
             return false;
         }
-        const T distance = roots[0] >= 0 ? roots[0] : roots[1];
-        return Detail::SetRayHit(ray, distance, (ray.PointAt(distance) - ball.Centre).Normalized(), hit, maximum);
+        const W distance = roots[0] >= 0 ? roots[0] : roots[1];
+        if (!(distance >= 0 && distance <= W(maximum)) || !IsFinite(distance))
+        {
+            return false;
+        }
+        return Detail::SetRayHit(ray, Detail::ComponentCast<T>(distance),
+                                 TVector<T, N>((offset + direction * distance).Normalized()), hit, maximum);
     }
 
     template <std::floating_point T, size_t N>
     bool Raycast(const TRay<T, N>& ray, const TCapsule<T, N>& capsule, TRayHit<T, N>& hit,
                  std::type_identity_t<T> maximum = std::numeric_limits<T>::infinity())
     {
-        using V = TVector<T, N>;
+        using W = Detail::QueryReal<T>;
+        using V = TVector<W, N>;
         if (!ray.IsValid() || !capsule.IsValid() || !(maximum >= 0))
         {
             return false;
         }
-        const T length = capsule.Axis().Length();
+        const V axisDelta = V(capsule.End) - V(capsule.Start);
+        const W length = axisDelta.Length();
         if (length == 0)
         {
             return Raycast(ray, TBall<T, N>(capsule.Start, capsule.Radius), hit, maximum);
         }
-        const V startNormal = ray.Origin - capsule.Axis().ClosestPoint(ray.Origin);
-        if (startNormal.Length() == capsule.Radius)
+        if (!IsFinite(length))
         {
-            return Detail::SetRayHit(ray, T(0), startNormal.Normalized(), hit, maximum);
+            return false;
         }
-        const V axis = capsule.Axis().Direction(), delta = ray.Origin - capsule.Start;
-        const V direction = ray.Direction - axis * ray.Direction.Dot(axis);
-        const V origin = delta - axis * delta.Dot(axis);
-        const T radiusSquared = capsule.Radius * capsule.Radius;
-        T best = maximum;
+        const V axis = axisDelta / length;
+        const V offset = V(ray.Origin) - V(capsule.Start), rayDirection(ray.Direction);
+        const W radius = capsule.Radius;
+        const V startNormal = offset - axis * Clamp(offset.Dot(axis), W(0), length);
+        if (startNormal.Length() == radius)
+        {
+            return Detail::SetRayHit(ray, T(0), TVector<T, N>(startNormal.Normalized()), hit, maximum);
+        }
+        W best = maximum;
         TRayHit<T, N> result;
         bool bHit = false;
-        const auto consider = [&](T t, V normal)
+        const auto consider = [&](W distance, V normal)
         {
-            if (Detail::SetRayHit(ray, t, normal.Normalized(), result, best))
+            if (distance >= 0 && distance <= best && IsFinite(distance) &&
+                Detail::SetRayHit(ray, Detail::ComponentCast<T>(distance), TVector<T, N>(normal.Normalized()), result,
+                                  maximum))
             {
-                best = t;
+                best = distance;
                 bHit = true;
             }
         };
-        std::array<T, 2> roots;
-        if (Detail::QuadraticRoots(direction.LengthSquared(), origin.Dot(direction),
-                                   origin.LengthSquared() - radiusSquared, roots))
+        std::array<W, 2> roots;
+        // Cross products give the distance from the infinite axis without
+        // subtracting a potentially large axial projection.
+        bool bSideRoots;
+        if constexpr (N == 2)
         {
-            for (T t : roots)
+            bSideRoots = Detail::RadialRoots(TVector2<W>(axis.Cross(offset), 0),
+                                             TVector2<W>(axis.Cross(rayDirection), 0), radius, roots);
+        }
+        else
+        {
+            bSideRoots = Detail::RadialRoots(axis.Cross(offset), axis.Cross(rayDirection), radius, roots);
+        }
+        if (bSideRoots)
+        {
+            for (W distance : roots)
             {
-                const V point = ray.PointAt(t) - capsule.Start;
-                const T axial = point.Dot(axis);
+                const V point = offset + rayDirection * distance;
+                const W axial = point.Dot(axis);
                 if (axial >= 0 && axial <= length)
                 {
-                    consider(t, point - axis * axial);
+                    consider(distance, point - axis * axial);
                 }
             }
         }
         for (size_t i = 0; i < 2; ++i)
         {
-            const V centre = i == 0 ? capsule.Start : capsule.End;
-            const V offset = ray.Origin - centre;
-            if (Detail::QuadraticRoots(ray.Direction.LengthSquared(), offset.Dot(ray.Direction),
-                                       offset.LengthSquared() - radiusSquared, roots))
+            const V capOffset = V(ray.Origin) - V(i == 0 ? capsule.Start : capsule.End);
+            if (Detail::RadialRoots(capOffset, rayDirection, radius, roots))
             {
-                for (T t : roots)
+                for (W distance : roots)
                 {
-                    const V normal = ray.PointAt(t) - centre;
+                    const V normal = capOffset + rayDirection * distance;
                     if (i == 0 ? normal.Dot(axis) <= 0 : normal.Dot(axis) >= 0)
                     {
-                        consider(t, normal);
+                        consider(distance, normal);
                     }
                 }
             }
@@ -295,42 +392,41 @@ namespace Loom::Math
     template <std::floating_point T, size_t N>
     T DistanceSquared(const TSegment<T, N>& a, const TSegment<T, N>& b)
     {
-        const auto d1 = a.End - a.Start, d2 = b.End - b.Start, r = a.Start - b.Start;
-        const T aa = d1.Dot(d1), ee = d2.Dot(d2), ff = d2.Dot(r);
-        T s = 0, t = 0;
-        if (aa == 0 && ee == 0)
+        using W = Detail::QueryReal<T>;
+        using V = TVector<W, N>;
+        const V directionA = V(a.End) - V(a.Start), directionB = V(b.End) - V(b.Start);
+        const V offset = V(b.Start) - V(a.Start);
+
+        // A cross product avoids the cancellation in |a|²|b|² - (a dot b)².
+        // Check the unconstrained minimum before considering the four endpoints.
+        if constexpr (N == 2)
         {
-            return r.LengthSquared();
-        }
-        if (aa == 0)
-        {
-            t = Saturate(ff / ee);
+            W parameterA, parameterB;
+            if (Detail::TryCrossingParameters(directionA, directionB, offset, parameterA, parameterB))
+            {
+                return 0;
+            }
         }
         else
         {
-            const T cc = d1.Dot(r);
-            if (ee == 0)
+            const V cross = directionA.Cross(directionB);
+            const W length = cross.Length();
+            if (length > 0 && IsFinite(length))
             {
-                s = Saturate(-cc / aa);
-            }
-            else
-            {
-                const T bb = d1.Dot(d2), denominator = aa * ee - bb * bb;
-                s = denominator > 0 ? Saturate((bb * ff - cc * ee) / denominator) : T(0);
-                t = (bb * s + ff) / ee;
-                if (t < 0)
+                const V normal = cross / length;
+                const W parameterA = offset.Cross(directionB).Dot(normal) / length;
+                const W parameterB = offset.Cross(directionA).Dot(normal) / length;
+                if (parameterA >= 0 && parameterA <= 1 && parameterB >= 0 && parameterB <= 1)
                 {
-                    t = 0;
-                    s = Saturate(-cc / aa);
-                }
-                else if (t > 1)
-                {
-                    t = 1;
-                    s = Saturate((bb - cc) / aa);
+                    const W distance = offset.Dot(normal);
+                    return Detail::ComponentCast<T>(distance * distance);
                 }
             }
         }
-        return a.PointAt(s).DistanceSquared(b.PointAt(t));
+
+        const TSegment<W, N> wideA(a), wideB(b);
+        return Detail::ComponentCast<T>(Min(Min(wideA.DistanceSquared(wideB.Start), wideA.DistanceSquared(wideB.End)),
+                                            Min(wideB.DistanceSquared(wideA.Start), wideB.DistanceSquared(wideA.End))));
     }
 
     template <std::floating_point T, size_t N>
@@ -349,18 +445,24 @@ namespace Loom::Math
     template <std::floating_point T>
     bool TryIntersection(const TSegment2<T>& a, const TSegment2<T>& b, TVector2<T>& point)
     {
-        const auto u = a.End - a.Start, v = b.End - b.Start, delta = b.Start - a.Start;
-        const T denominator = u.Cross(v);
-        if (denominator == 0 || !a.IsValid() || !b.IsValid())
+        using W = Detail::QueryReal<T>;
+        using V = TVector2<W>;
+        if (!a.IsValid() || !b.IsValid())
         {
             return false;
         }
-        const T s = delta.Cross(v) / denominator, t = delta.Cross(u) / denominator;
-        if (!(s >= 0 && s <= 1 && t >= 0 && t <= 1))
+        W parameterA, parameterB;
+        if (!Detail::TryCrossingParameters(V(a.End) - V(a.Start), V(b.End) - V(b.Start), V(b.Start) - V(a.Start),
+                                           parameterA, parameterB))
         {
             return false;
         }
-        point = a.PointAt(s);
+        const TVector2<T> crossing(V::Lerp(V(a.Start), V(a.End), parameterA));
+        if (!crossing.IsFinite())
+        {
+            return false;
+        }
+        point = crossing;
         return true;
     }
 
@@ -371,9 +473,11 @@ namespace Loom::Math
         {
             return false;
         }
-        const auto u = a.End - a.Start, v = b.End - b.Start;
-        const T a1 = u.Cross(b.Start - a.Start), a2 = u.Cross(b.End - a.Start);
-        const T b1 = v.Cross(a.Start - b.Start), b2 = v.Cross(a.End - b.Start);
+        using W = Detail::QueryReal<T>;
+        using V = TVector2<W>;
+        const V directionA = V(a.End) - V(a.Start), directionB = V(b.End) - V(b.Start);
+        const W a1 = directionA.Cross(V(b.Start) - V(a.Start)), a2 = directionA.Cross(V(b.End) - V(a.Start));
+        const W b1 = directionB.Cross(V(a.Start) - V(b.Start)), b2 = directionB.Cross(V(a.End) - V(b.Start));
         return Sign(a1) * Sign(a2) <= 0 && Sign(b1) * Sign(b2) <= 0;
     }
 

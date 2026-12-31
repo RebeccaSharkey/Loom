@@ -4,10 +4,6 @@ Every Loom project includes `LoomMath`. Include `LoomMath.h` or `LoomEngine.h`
 and call functions such as `Loom::Math::Dot(a, b)`. No descriptor changes are
 needed. A standalone CMake target can link `Loom::Math` directly.
 
-The Sandbox calls `TestMath()` in `Sandbox/Source/TestMath.cpp` on startup.
-Its console examples demonstrate the float32 and float64 geometry APIs,
-colour conversions, transformations, projection and spline sampling.
-
 The value types and scalar functions are defined in the installed headers.
 Batch functions link from the LoomMath static library.
 
@@ -255,8 +251,9 @@ Vector2 perpendicular = Math::Perpendicular(Vector2::Right());
 
 Radial deadzones preserve the input direction, map magnitudes at or below the
 inner threshold to zero and at or above the outer threshold to one. Axial
-deadzones remap each component independently. The outer threshold defaults
-to one and must be greater than the nonnegative inner threshold. Input-device
+deadzones remap each component independently. Thresholds must be finite,
+with a nonnegative inner threshold strictly below the outer threshold.
+The outer threshold defaults to one and may exceed one. Input-device
 normalization and settings belong to the input system.
 Non-finite radial input returns zero; axial remapping maps a non-finite
 component to zero.
@@ -265,7 +262,7 @@ component to zero.
 
 ```cpp
 Rect button({20, 30}, {100, 40});
-bool inside = button.Contains(Vector2(119, 69));
+bool bInside = button.Contains(Vector2(119, 69));
 Rect clip = button.Intersection(Rect({40, 40}, {100, 30}));
 IntRect atlasRegion({0, 0}, {64, 64});
 Colour tint = Colour::FromHex(0xFF8040FF).WithAlpha(0.8f);
@@ -330,7 +327,11 @@ Ray directions are normalized on construction. A zero/non-finite direction
 is invalid; use `TryFromDirection` for checked creation.
 Raycasts return the nearest forward surface intersection, including exits
 when starting inside solids, and may report distance zero on the boundary.
-They return false and leave the hit unchanged on misses. Closed-solid normals
+They return false and leave the hit unchanged on misses. For oblique radial
+queries, a computed perpendicular separation one representable intermediate
+value above the radius may count as tangent contact to accommodate projection
+rounding; this allowance does not grow with distance along the ray.
+Closed-solid normals
 point outward; a triangle/plane normal follows its winding/construction.
 Degenerate surfaces can have zero or nonunique normals. Parallel coplanar
 ray/plane pairs have no unique intersection. Scene queries, filtering by

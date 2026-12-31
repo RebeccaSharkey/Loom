@@ -222,6 +222,26 @@ namespace Loom
             {
                 std::reverse(indices.begin(), indices.end());
             }
+            // Remove redundant vertices from the original outline before
+            // clipping any ears. Keep indices into Vertices unchanged.
+            for (size_t i = 0; indices.size() > 3 && i < indices.size();)
+            {
+                const size_t previous = indices[(i + indices.size() - 1) % indices.size()];
+                const size_t current = indices[i];
+                const size_t next = indices[(i + 1) % indices.size()];
+                const V incoming = Vertices[current] - Vertices[previous];
+                const V outgoing = Vertices[next] - Vertices[current];
+                if (incoming.Cross(outgoing) == 0 && incoming.Dot(outgoing) >= 0)
+                {
+                    indices.erase(indices.begin() + static_cast<std::ptrdiff_t>(i));
+                    // Revisit the neighbours, including the closing edge.
+                    i = 0;
+                }
+                else
+                {
+                    ++i;
+                }
+            }
             std::vector<IndexTriangle> triangles;
             triangles.reserve(indices.size() - 2);
             while (indices.size() > 3)

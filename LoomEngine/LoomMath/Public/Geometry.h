@@ -9,6 +9,12 @@
 
 namespace Loom
 {
+    namespace Math::Detail
+    {
+        template <std::floating_point T>
+        using QueryReal = std::conditional_t<(sizeof(T) < sizeof(float64)), float64, T>;
+    }
+
     template <std::floating_point T, size_t N>
     struct TBounds
     {
@@ -202,8 +208,32 @@ namespace Loom
         constexpr TBounds<T, N> GetBounds() const { return TBounds<T, N>::FromPoints(Start, End); }
         V ClosestPoint(V point) const
         {
-            const auto direction = Direction();
-            return Start + direction * Math::Clamp((point - Start).Dot(direction), T(0), Length());
+            using W = Math::Detail::QueryReal<T>;
+            using WideVector = TVector<W, N>;
+            if (point == Start || Start == End)
+            {
+                return Start;
+            }
+            if (point == End)
+            {
+                return End;
+            }
+            const WideVector direction = WideVector(End) - WideVector(Start);
+            const W length = direction.Length();
+            if (!(length > 0) || !Math::IsFinite(length))
+            {
+                return Start;
+            }
+            const W parameter = (WideVector(point) - WideVector(Start)).Dot(direction / length) / length;
+            if (parameter <= 0)
+            {
+                return Start;
+            }
+            if (parameter >= 1)
+            {
+                return End;
+            }
+            return V(WideVector::Lerp(WideVector(Start), WideVector(End), parameter));
         }
         T DistanceSquared(V point) const { return point.DistanceSquared(ClosestPoint(point)); }
         T Distance(V point) const { return point.Distance(ClosestPoint(point)); }
@@ -443,15 +473,33 @@ namespace Loom
         bool Contains(V point, T tolerance = Math::Tolerance<T>) const
         {
             TVector3<T> weights;
-            return TryBarycentric(point, weights) && weights.X >= -tolerance && weights.Y >= -tolerance &&
-                   weights.Z >= -tolerance && point.Distance(PointAt(weights)) <= tolerance;
+            if (!(tolerance >= 0) || !TryBarycentric(point, weights) || weights.X < -tolerance ||
+                weights.Y < -tolerance || weights.Z < -tolerance)
+            {
+                return false;
+            }
+            if constexpr (N == 3)
+            {
+                return Math::Abs(PlaneNormalAndDistance(point).second) <= tolerance;
+            }
+            return true;
         }
         V ClosestPoint(V point) const
         {
             TVector3<T> weights;
             if (TryBarycentric(point, weights) && weights.X >= 0 && weights.Y >= 0 && weights.Z >= 0)
             {
-                return PointAt(weights);
+                if constexpr (N == 3)
+                {
+                    const auto [normal, distance] = PlaneNormalAndDistance(point);
+                    if (distance == 0)
+                    {
+                        return point;
+                    }
+                    using WideVector = TVector3<Math::Detail::QueryReal<T>>;
+                    return V(WideVector(point) - normal * distance);
+                }
+                return point;
             }
             const V a = TSegment<T, N>(A, B).ClosestPoint(point), b = TSegment<T, N>(B, C).ClosestPoint(point),
                     c = TSegment<T, N>(C, A).ClosestPoint(point);
@@ -460,6 +508,23 @@ namespace Loom
         }
         T Distance(V point) const { return point.Distance(ClosestPoint(point)); }
         T DistanceSquared(V point) const { return point.DistanceSquared(ClosestPoint(point)); }
+
+    private:
+        auto PlaneNormalAndDistance(V point) const
+            requires(N == 3)
+        {
+            using W = Math::Detail::QueryReal<T>;
+            using WideVector = TVector3<W>;
+            const WideVector cross = (WideVector(B) - WideVector(A)).Cross(WideVector(C) - WideVector(A));
+            const WideVector offset = WideVector(point) - WideVector(A);
+            const WideVector normal = cross.Normalized();
+            // Test exact coplanarity before normalization introduces rounding.
+            if (offset.Dot(cross) == 0)
+            {
+                return std::pair{normal, W(0)};
+            }
+            return std::pair{normal, offset.Dot(normal)};
+        }
     };
 
     template <std::floating_point T, size_t N>

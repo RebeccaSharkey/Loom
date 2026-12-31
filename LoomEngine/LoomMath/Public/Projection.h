@@ -325,14 +325,17 @@ namespace Loom::Math
             }
         }
         using V = TVector<T, N>;
-        const V centre = matrix.TransformPoint(bounds.Centre());
-        V extent;
-        const V half = bounds.HalfExtents();
-        for (size_t i = 0; i < N; ++i)
+        // Select the extremal contribution of each input axis and retain the
+        // same summation order as TransformPoint, including translation last.
+        V minimum, maximum;
+        for (size_t axis = 0; axis < N; ++axis)
         {
-            extent += V(matrix[i]).Abs() * half[i];
+            const V a = V(matrix[axis]) * bounds.Min[axis], b = V(matrix[axis]) * bounds.Max[axis];
+            minimum += V::Min(a, b);
+            maximum += V::Max(a, b);
         }
-        const TBounds<T, N> transformed(centre - extent, centre + extent);
+        const V translation(matrix[N]);
+        const TBounds<T, N> transformed(minimum + translation, maximum + translation);
         if (!transformed.IsValid())
         {
             throw std::domain_error("Non-finite transformed bounds");

@@ -294,7 +294,16 @@ namespace Loom::Math
     template <std::floating_point T>
     T LerpAngle(T from, T to, T t)
     {
-        return WrapRadians(from + DeltaAngle(from, to) * t);
+        if (t == 0)
+        {
+            return WrapRadians(from);
+        }
+        if (t == 1)
+        {
+            return WrapRadians(to);
+        }
+        const T wrappedFrom = WrapRadians(from);
+        return WrapRadians(wrappedFrom + DeltaAngle(wrappedFrom, to) * t);
     }
 
     template <std::floating_point T>
@@ -331,13 +340,22 @@ namespace Loom::Math
         return t * t * t * (t * (6 * t - 15) + 10);
     }
 
+    namespace Detail
+    {
+        template <std::floating_point T>
+        void ValidateDeadzoneThresholds(T inner, T outer)
+        {
+            if (!(inner >= 0 && inner < outer) || !IsFinite(outer))
+            {
+                throw std::domain_error("Invalid deadzone thresholds");
+            }
+        }
+    } // namespace Detail
+
     template <std::floating_point T>
     T ApplyAxialDeadzone(T value, std::type_identity_t<T> inner, std::type_identity_t<T> outer = 1)
     {
-        if (!(inner >= 0 && inner < outer && outer <= 1))
-        {
-            throw std::domain_error("Invalid deadzone thresholds");
-        }
+        Detail::ValidateDeadzoneThresholds(inner, outer);
         if (!IsFinite(value))
         {
             return 0;
