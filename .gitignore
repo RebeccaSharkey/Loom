@@ -60,3 +60,7 @@ Intermediate/
 *.user
 *.directory
 LoomDocumentation/
+
+# --- Codex ---
+AGENTS.md
+Codex/
