@@ -6,6 +6,13 @@ add_library(LoomMath STATIC
         Public/Matrix.h
         Public/Quaternion.h
         Public/Transform.h
+        Public/Rect.h
+        Public/Colour.h
+        Public/Geometry.h
+        Public/Intersection.h
+        Public/Polygon.h
+        Public/Spline.h
+        Public/Projection.h
         Public/Batch.h
         Private/Batch.cpp
 )

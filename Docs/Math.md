@@ -4,12 +4,17 @@ Every Loom project includes `LoomMath`. Include `LoomMath.h` or `LoomEngine.h`
 and call functions such as `Loom::Math::Dot(a, b)`. No descriptor changes are
 needed. A standalone CMake target can link `Loom::Math` directly.
 
+The Sandbox calls `TestMath()` in `Sandbox/Source/TestMath.cpp` on startup.
+Its console examples demonstrate the float32 and float64 geometry APIs,
+colour conversions, transformations, projection and spline sampling.
+
 The value types and scalar functions are defined in the installed headers.
 Batch functions link from the LoomMath static library.
 
-For individual types, include `Vector.h`, `Matrix.h`, `Quaternion.h` or
-`Transform.h` directly. Scalar utilities and batch operations are available
-in `Scalar.h` and `Batch.h`.
+For individual types, include `Vector.h`, `Matrix.h`, `Quaternion.h`,
+`Transform.h`, `Rect.h`, `Colour.h`, `Geometry.h`, `Intersection.h`,
+`Polygon.h`, `Spline.h` or `Projection.h` directly. Scalar utilities and
+batch operations are available in `Scalar.h` and `Batch.h`.
 
 ```cpp
 #include "LoomMath.h"
@@ -28,7 +33,7 @@ float32 distance = Math::Distance(position, Vector3::Zero());
 auto model = Math::Compose2D(Vector2(20, 10), Math::Radians(90.f), Vector2(2, 2));
 Vector2 corner = Math::TransformPoint(model, {1, 0});  // (20, 12)
 
-TransformD camera({1e9, 5, 10}, Math::FromEuler(Vector3D(0, 0.25, 0)));
+Transform3D camera({1e9, 5, 10}, Math::FromEuler(Vector3D(0, 0.25, 0)));
 Vector3D world = Math::TransformPoint(camera, {0, 0, -2});
 Vector3D local = Math::InverseTransformPoint(camera, world);
 ```
@@ -44,14 +49,18 @@ Vector3D local = Math::InverseTransformPoint(camera, world);
 | Matrix3, Matrix3F | Matrix3D | | 9 |
 | Matrix4, Matrix4F | Matrix4D | | 16 |
 | Quaternion, QuaternionF | QuaternionD | | 4 |
-| Transform, TransformF | TransformD | | 10 |
+| Transform2, Transform2F | Transform2D | | 5 |
+| Transform, Transform3, Transform3F | Transform3D | | 10 |
+| Rect, RectF | RectD | IntRect | 4 |
+| Bounds2, Bounds2F | Bounds2D | | 4 |
+| Bounds3, Bounds3F | Bounds3D | | 6 |
 
-Templates include `TVector3<T>`, `TMatrix4<T>`, `TQuaternion<T>` and `TTransform<T>`.
+Templates include `TVector3<T>`, `TMatrix4<T>`, `TQuaternion<T>`, `TTransform2<T>` and `TTransform3<T>`.
 The uppercase suffixes `F` and `D` select `float32` and `float64` respectively.
 Use explicit conversions such as `Vector3D(position)`. Use double precision
 for large world coordinates and subtract the camera origin before narrowing.
 
-The value types are standard-layout, trivially copyable and aligned to their
+The compact vector, matrix, quaternion and transform value types are standard-layout, trivially copyable and aligned to their
 scalar type. A Vector3 occupies 12 bytes.
 Use the named fields or checked indices. Separate data members do not form a
 C++ array. Use explicit packing for file byte order, shader layout rules or GPU
@@ -77,7 +86,7 @@ and operators can be bound as userdata later. Loom includes no Lua runtime here.
   After dividing by W the near plane maps to 0 or −1 and the far plane to +1.
   Normalised X and Y span [−1, 1] with +Y up. For top-left screen coordinates,
   use `((x + 1) * width / 2, (1 - y) * height / 2)` in continuous pixel units.
-  The maths library performs no viewport flip, clipping or pixel rounding.
+  The viewport helpers perform this conversion explicitly. They do not clip or round pixels.
 
 ## API guide
 
@@ -194,7 +203,11 @@ Equality compares components. SameRotation compares unit quaternions up to sign.
   for t in [0, 1]. Slerp switches to normalised linear interpolation when
   1 − |dot| is at most the tolerance.
 
-`Transform` stores `Position`, `Rotation` and `Scale`. It defaults to identity.
+`Transform3` stores `Position`, quaternion `Rotation` and `Scale`. It defaults to identity.
+`Transform` is an alias for `Transform3`. `Transform2` provides the same operation set
+with two-dimensional position and scale, a scalar angle in radians, and Matrix3 results.
+The explicit precision names formerly called `TransformF` and `TransformD`
+are now `Transform3F` and `Transform3D`. The template is `TTransform3<T>`.
 Point and direction methods include scale. `InverseTransformPoint` and
 `InverseTransformDirection` undo the operations in reverse order. `ToMatrix`,
 `parent.ToWorldSpace(local)` and `parent.ToLocalSpace(world)` return Matrix4.
@@ -218,7 +231,188 @@ The affine last row must be exact. A reflection is assigned to X scale in 3D
 or Y scale in 2D. Scale signs and rotations are not uniquely recoverable.
 Use `Transform::ToMatrix` and `Matrix3::Compose2D` to reconstruct the map.
 
+### Additional scalar and vector utilities
+
+Use `Math::Sign`, `Fract`, `Mod`, `MoveTowards`, `DeltaAngle`, `LerpAngle`,
+`MoveTowardsAngle`, `PingPong`, `Snap` and `SmootherStep`. Modulo requires a
+positive modulus and returns a nonnegative remainder. Angle helpers use radians
+and wrap to [-pi, pi). Movement steps must be positive to make progress.
+
+Vectors support `Perpendicular` (positive 90-degree rotation in 2D and a
+deterministic perpendicular in 3D), `PerpendicularClockwise` (2D),
+`OrthonormalBasis` (3D, returns false for an invalid direction), `SignedAngle`
+(2D), `Rotated` (2D), `FromAngle` (2D), `Heading`, `ClampMagnitude`,
+`IsNearlyZero`, `IsNormalized`, `IsParallel`, `IsPerpendicular`,
+`Floor`, `Round`, `Ceil` and `Snap`. `Slide(normal)` is an alias for
+the existing `Reject(normal)`.
+
+```cpp
+Vector2 rawInput(0.55f, 0);
+Vector2 movement = Math::ApplyRadialDeadzone(rawInput, 0.15f, 0.95f);
+Vector2 slide = Math::Slide(Vector2(2, -1), Vector2::Up());
+Vector2 perpendicular = Math::Perpendicular(Vector2::Right());
+```
+
+Radial deadzones preserve the input direction, map magnitudes at or below the
+inner threshold to zero and at or above the outer threshold to one. Axial
+deadzones remap each component independently. The outer threshold defaults
+to one and must be greater than the nonnegative inner threshold. Input-device
+normalization and settings belong to the input system.
+Non-finite radial input returns zero; axial remapping maps a non-finite
+component to zero.
+
+### Rectangles and colours
+
+```cpp
+Rect button({20, 30}, {100, 40});
+bool inside = button.Contains(Vector2(119, 69));
+Rect clip = button.Intersection(Rect({40, 40}, {100, 30}));
+IntRect atlasRegion({0, 0}, {64, 64});
+Colour tint = Colour::FromHex(0xFF8040FF).WithAlpha(0.8f);
+Colour32 encoded = tint.ToSRGB();
+```
+
+`Rect` uses top-left position, downward-positive Y and size. Left/top are
+inclusive and right/bottom exclusive for point containment. Touching rectangles
+do not overlap. Negative sizes are invalid until `Normalized()` is called or
+the rectangle is rebuilt using `FromPoints()`. Zero size on either axis is
+valid and empty. Use `Left`, `Right`, `Top`, `Bottom`, the four named corners,
+`Centre`, `Contains`, `Overlaps`, `Expanded`, `Translated`, `Area`,
+`Intersection`, `Union`, `ClosestPoint`, `Distance` and `DistanceSquared`.
+Closest point and distance use the closed geometric boundary. Negative expansion
+shrinks at most to zero size. Integer rectangles use widened edge and area
+arithmetic, floating-point centres/corners, and reject unrepresentable results
+of rectangle-producing operations. `FromCentre` is available for floating rectangles.
+
+`Colour` stores float32 linear RGBA with straight alpha and defaults to white.
+Arithmetic and interpolation do not implicitly clamp. Use `Clamped`, `WithAlpha`,
+`Premultiplied`, `Unpremultiplied`, `Luminance`, `IsFinite`, `IsNormalized`,
+`NearlyEquals`, named colour factories and explicit vector conversions.
+`Colour32` is an encoding-neutral, four-byte RGBA value. Use `FromLinearRGBA8`
+and `ToLinearRGBA8` for linear byte values or `FromSRGB` and `ToSRGB` for
+sRGB bytes. Hex values use RRGGBBAA and sRGB RGB channels. Alpha is linear.
+Byte conversions clamp and round, mapping NaN to zero. HSV uses linear RGB and
+hue in radians, with saturation and value between zero and one.
+
+### Spatial geometry
+
+All fixed-size geometry primitives use float32 by default and offer float64
+variants. World bounds use minimum/maximum coordinates in the right-handed world
+coordinate system. The following types are available.
+
+| Types | Operations |
+|---|---|
+| `Bounds2`, `Bounds3` | Construction from points, valid/normalized bounds, centre, size, extents, area/volume, contains, intersection, union, expansion, translation, closest point, distance |
+| `Ray2`, `Ray3`, `RayHit2`, `RayHit3` | Unit direction, point at world distance, closest point, geometric raycasts |
+| `Segment2`, `Segment3` | Length, direction, interpolation, closest point, distance, bounds; segment-to-segment distance and 2D intersections |
+| `Circle`, `Sphere` | Centre, radius, area/volume, containment, closest point, bounds, intersection |
+| `Capsule2`, `Capsule3` | Axis segment, radius, containment, closest point, bounds, raycasts, capsule/ball intersection |
+| `Triangle2`, `Triangle3` | Area, centroid, barycentric weights, closest point, containment, bounds, raycasts; normal in 3D |
+| `Plane` | Unit normal and offset, signed distance, projection, ray intersection, sphere/bounds intersection |
+| `OrientedBox2`, `OrientedBox3` | Centre, half extents, angle/quaternion, local coordinates, containment, closest point, bounds, raycast, box intersection |
+
+World bounds `Intersects` includes boundary contact; `Overlaps` requires
+positive extent along every axis. Point containment includes the boundary.
+Closest-point queries on solid shapes return the point itself if it lies inside.
+Plane equations use `dot(Normal, point) = Offset`.
+
+```cpp
+Ray3 ray({0, 0, 0}, {1, 0, 0});
+Sphere sphere({0, 0, 0}, 2);
+RayHit3 hit;
+if (Math::Raycast(ray, sphere, hit, 10.0f))
+{
+    // hit.Distance = 2; hit.Position = (2, 0, 0).
+}
+```
+
+Ray directions are normalized on construction. A zero/non-finite direction
+is invalid; use `TryFromDirection` for checked creation.
+Raycasts return the nearest forward surface intersection, including exits
+when starting inside solids, and may report distance zero on the boundary.
+They return false and leave the hit unchanged on misses. Closed-solid normals
+point outward; a triangle/plane normal follows its winding/construction.
+Degenerate surfaces can have zero or nonunique normals. Parallel coplanar
+ray/plane pairs have no unique intersection. Scene queries, filtering by
+collider, collision response and manifolds belong to the physics layer.
+
+### Polygons and convex hulls
+
+`Polygon2` owns a vertex vector without a repeated closing point. It supports
+concave simple polygons, signed area/winding, perimeter, centroid, bounds,
+containment, closest point, self-intersection and convexity checks,
+segment/polygon intersection and triangulation. Holes and self-intersecting
+polygons are not supported. Validate with `IsValid()` after editing vertices.
+Point and edge queries assume simple valid geometry. Triangulation returns
+indices into the original vertex array in counterclockwise order, skipping
+collinear redundant vertices.
+
+```cpp
+std::array<Vector2, 5> points{{{0, 0}, {2, 0}, {1, 1}, {2, 2}, {0, 2}}};
+Polygon2 polygon{std::span<const Vector2>(points)};
+auto indices = polygon.Triangulate();
+ConvexHull2 hull = Math::ComputeConvexHull<float32>(std::span<const Vector2>(points));
+```
+
+`ConvexHull2` is the ordered convex boundary, generated by a monotone chain.
+`ConvexHull3` stores vertices and outward-facing indexed triangles, generated
+by incremental hull construction. Both remove duplicate points. Degenerate
+point sets produce invalid hulls (no closed volume for planar/linear 3D
+input), and 3D construction uses an absolute distance tolerance. Closest-point
+queries, containment, bounds and raycasts are available for valid hulls.
+Hull construction and polygon triangulation allocate storage; normal point
+and ray queries do not allocate. These algorithms use ordinary floating-point
+predicates and do not promise exact results for near-degenerate input.
+
+### Splines
+
+`SplineSegment2` and `SplineSegment3` provide linear, quadratic Bézier, cubic
+Bézier, uniform Catmull–Rom and cubic Hermite factories with local parameter
+0–1. `Evaluate`, `Derivative`, `Tangent` (unit or zero), and
+`ApproximateLength` operate on single segments.
+
+```cpp
+std::array<Vector2, 3> waypoints{{{0, 0}, {10, 5}, {20, 0}}};
+Spline2 path = Spline2::CatmullRom(waypoints);
+Vector2 halfway = path.PointAtDistance(path.ApproximateLength() / 2);
+```
+
+`Spline2` and `Spline3` own a sequence of continuous segments. Linear and
+Catmull–Rom path factories accept waypoint spans and can close the path.
+Other families can be assembled from explicit segments. Closed paths must
+join their endpoints; their normalized parameters wrap. Open path parameters
+clamp. Global parameter time is distributed equally across segments.
+Approximate length and distance sampling subdivide segments (32 samples per
+segment by default), with no hidden allocation during sampling.
+
+### Projection and frustum culling
+
+```cpp
+Rect viewport({0, 0}, {1280, 720});
+Matrix4 projection = Math::Perspective(Math::HalfPi<float32>, 1280.f / 720, 0.1f, 100.f,
+                                      ClipDepth::ZeroToOne);
+Vector3 screen = Math::ProjectToScreen(Vector3(0, 0, -5), projection, viewport, ClipDepth::ZeroToOne);
+Vector3 world = Math::UnprojectFromScreen(screen, projection, viewport, ClipDepth::ZeroToOne);
+Ray3 picking = Math::ScreenPointToRay(Vector2(640, 360), projection, viewport, ClipDepth::ZeroToOne);
+Frustum frustum = Frustum::FromMatrix(projection, ClipDepth::ZeroToOne);
+```
+
+Projection uses continuous top-left screen coordinates and normalized depth
+0–1, does not clamp or cull points, and accepts an explicit view-projection
+matrix and clip depth. Screen rays start on the near plane and point towards
+the corresponding far-plane position. Checked `Try` forms leave results
+unchanged on failure. `TransformNormal` uses inverse transpose and
+normalization; `TransformBounds` returns the enclosing axis-aligned bound for
+an affine transformation. Frustum plane normals face inward; classification
+of points, spheres, bounds and oriented boxes returns `Outside`,
+`Intersecting` or `Inside`. This is a conservative plane-based culling query.
+
 ## Numerical contract
+
+The extended geometry types use the same precision conventions. The default
+type is float32, with `F` and `D` suffixes for explicit float32 and float64
+respectively. The exception is `Colour`, which always uses float32, and
+`Colour32`, which stores four bytes.
 
 - Use standard floating-point semantics with gradual underflow and normal
   rounding. Fast-math and flush-to-zero modes can change classification,

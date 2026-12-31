@@ -364,7 +364,7 @@ namespace Loom
             }
             T f = 1 / tangent;
             T ratio = nearPlane / (farPlane - nearPlane);
-            T range = depth == ClipDepth::ZeroToOne ? 1 : 2;
+            T range = depth == ClipDepth::ZeroToOne ? T(1) : T(2);
             result[0].X = f / aspect;
             result[1].Y = f;
             result[2].Z = -1 - range * ratio;

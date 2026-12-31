@@ -11,10 +11,23 @@ namespace Loom
 {
     namespace Math::Detail
     {
-        template<typename T, size_t N> struct Components;
-        template<typename T> struct Components<T, 2> { T X{}, Y{}; };
-        template<typename T> struct Components<T, 3> { T X{}, Y{}, Z{}; };
-        template<typename T> struct Components<T, 4> { T X{}, Y{}, Z{}, W{}; };
+        template <typename T, size_t N>
+        struct Components;
+        template <typename T>
+        struct Components<T, 2>
+        {
+            T X{}, Y{};
+        };
+        template <typename T>
+        struct Components<T, 3>
+        {
+            T X{}, Y{}, Z{};
+        };
+        template <typename T>
+        struct Components<T, 4>
+        {
+            T X{}, Y{}, Z{}, W{};
+        };
 
         template <typename T, typename U>
         constexpr T ComponentCast(U value)
@@ -350,6 +363,164 @@ namespace Loom
         }
         RealVector Reject(const TVector& onto) const { return RealVector(*this) - Project(onto); }
         RealVector Reflect(const TVector& normal) const { return RealVector(*this) - 2 * Project(normal); }
+        RealVector Slide(const TVector& normal) const { return Reject(normal); }
+
+        TVector ApplyRadialDeadzone(T inner, T outer = 1) const
+            requires(N == 2 && std::floating_point<T>)
+        {
+            if (!(inner >= 0 && inner < outer && outer <= 1))
+            {
+                throw std::domain_error("Invalid deadzone thresholds");
+            }
+            TVector unit;
+            if (!TryNormalize(unit))
+            {
+                return {};
+            }
+            return unit * Math::Saturate((Length() - inner) / (outer - inner));
+        }
+
+        TVector ApplyAxialDeadzone(T inner, T outer = 1) const
+            requires(N == 2 && std::floating_point<T>)
+        {
+            return {Math::ApplyAxialDeadzone(this->X, inner, outer), Math::ApplyAxialDeadzone(this->Y, inner, outer)};
+        }
+
+        constexpr RealVector Perpendicular() const
+            requires(N == 2 || N == 3)
+        {
+            if constexpr (N == 2)
+            {
+                return {-Real(this->Y), Real(this->X)};
+            }
+            else
+            {
+                const auto v = RealVector(*this);
+                const auto a = v.Abs();
+                const size_t axis = a.X <= a.Y && a.X <= a.Z ? 0 : a.Y <= a.Z ? 1 : 2;
+                return v.Cross(RealVector::Axis(axis));
+            }
+        }
+
+        constexpr RealVector PerpendicularClockwise() const
+            requires(N == 2)
+        {
+            return -Perpendicular();
+        }
+
+        bool OrthonormalBasis(RealVector& tangent, RealVector& bitangent) const
+            requires(N == 3)
+        {
+            RealVector unit, perpendicular;
+            if (!TryNormalize(unit) || !unit.Perpendicular().TryNormalize(perpendicular))
+            {
+                return false;
+            }
+            tangent = perpendicular;
+            bitangent = unit.Cross(perpendicular);
+            return true;
+        }
+
+        Real SignedAngle(const TVector& b) const
+            requires(N == 2)
+        {
+            RealVector x, y;
+            if (!TryNormalize(x) || !b.TryNormalize(y))
+            {
+                return 0;
+            }
+            return Math::Atan2(x.Cross(y), x.Dot(y));
+        }
+
+        RealVector Rotated(Real radians) const
+            requires(N == 2)
+        {
+            const Real c = Math::Cos(radians), s = Math::Sin(radians);
+            return {Real(this->X) * c - Real(this->Y) * s, Real(this->X) * s + Real(this->Y) * c};
+        }
+
+        static RealVector FromAngle(Real radians)
+            requires(N == 2)
+        {
+            return {Math::Cos(radians), Math::Sin(radians)};
+        }
+
+        Real Heading() const
+            requires(N == 2)
+        {
+            return Math::Atan2(Real(this->Y), Real(this->X));
+        }
+
+        RealVector ClampMagnitude(Real maximum) const
+        {
+            if (!(maximum >= 0) || !Math::IsFinite(maximum))
+            {
+                throw std::domain_error("Invalid maximum magnitude");
+            }
+            return Length() <= maximum ? RealVector(*this) : Normalized() * maximum;
+        }
+
+        bool IsNearlyZero(Real tolerance = Math::Tolerance<Real>) const
+        {
+            return Math::IsFinite(tolerance) && tolerance >= 0 && IsFinite() && Length() <= tolerance;
+        }
+
+        bool IsNormalized(Real tolerance = Math::Tolerance<Real>) const
+        {
+            return Math::IsFinite(tolerance) && tolerance >= 0 &&
+                   Math::NearlyEqual(Length(), Real(1), tolerance, Real(0));
+        }
+
+        bool IsParallel(const TVector& b, Real tolerance = Math::Tolerance<Real>) const
+        {
+            RealVector x, y;
+            return Math::IsFinite(tolerance) && tolerance >= 0 && TryNormalize(x) && b.TryNormalize(y) &&
+                   Math::Abs(Math::Abs(x.Dot(y)) - 1) <= tolerance;
+        }
+
+        bool IsPerpendicular(const TVector& b, Real tolerance = Math::Tolerance<Real>) const
+        {
+            RealVector x, y;
+            return Math::IsFinite(tolerance) && tolerance >= 0 && TryNormalize(x) && b.TryNormalize(y) &&
+                   Math::Abs(x.Dot(y)) <= tolerance;
+        }
+
+        RealVector Floor() const
+        {
+            RealVector result;
+            for (size_t i = 0; i < N; ++i)
+            {
+                result[i] = Math::Floor(Real((*this)[i]));
+            }
+            return result;
+        }
+        RealVector Ceil() const
+        {
+            RealVector result;
+            for (size_t i = 0; i < N; ++i)
+            {
+                result[i] = Math::Ceil(Real((*this)[i]));
+            }
+            return result;
+        }
+        RealVector Round() const
+        {
+            RealVector result;
+            for (size_t i = 0; i < N; ++i)
+            {
+                result[i] = Math::Round(Real((*this)[i]));
+            }
+            return result;
+        }
+        RealVector Snap(Real increment) const
+        {
+            RealVector result;
+            for (size_t i = 0; i < N; ++i)
+            {
+                result[i] = Math::Snap(Real((*this)[i]), increment);
+            }
+            return result;
+        }
 
         // eta = incident index / transmitted index. Return zero for total internal reflection.
         RealVector Refract(const TVector& normal, Real eta) const
@@ -619,6 +790,128 @@ namespace Loom::Math
                                typename TVector<T, N>::Real tolerance = Tolerance<typename TVector<T, N>::Real>)
     {
         return a.NearlyEquals(b, tolerance);
+    }
+
+    template <typename T, size_t N>
+    auto Slide(const TVector<T, N>& v, const TVector<T, N>& normal)
+    {
+        return v.Slide(normal);
+    }
+
+    template <typename T, size_t N>
+    constexpr auto Perpendicular(const TVector<T, N>& v)
+        requires(N == 2 || N == 3)
+    {
+        return v.Perpendicular();
+    }
+
+    template <typename T>
+    constexpr auto PerpendicularClockwise(const TVector<T, 2>& v)
+    {
+        return v.PerpendicularClockwise();
+    }
+
+    template <typename T>
+    bool OrthonormalBasis(const TVector<T, 3>& v, typename TVector<T, 3>::RealVector& tangent,
+                          typename TVector<T, 3>::RealVector& bitangent)
+    {
+        return v.OrthonormalBasis(tangent, bitangent);
+    }
+
+    template <typename T>
+    auto SignedAngle(const TVector<T, 2>& v, const TVector<T, 2>& b)
+    {
+        return v.SignedAngle(b);
+    }
+
+    template <typename T>
+    auto Rotated(const TVector<T, 2>& v, typename TVector<T, 2>::Real radians)
+    {
+        return v.Rotated(radians);
+    }
+
+    template <typename T>
+    auto Heading(const TVector<T, 2>& v)
+    {
+        return v.Heading();
+    }
+
+    template <typename T, size_t N>
+    auto ClampMagnitude(const TVector<T, N>& v, typename TVector<T, N>::Real maximum)
+    {
+        return v.ClampMagnitude(maximum);
+    }
+
+    template <typename T, size_t N>
+    bool IsNearlyZero(const TVector<T, N>& v,
+                      typename TVector<T, N>::Real tolerance = Tolerance<typename TVector<T, N>::Real>)
+    {
+        return v.IsNearlyZero(tolerance);
+    }
+
+    template <typename T, size_t N>
+    bool IsNormalized(const TVector<T, N>& v,
+                      typename TVector<T, N>::Real tolerance = Tolerance<typename TVector<T, N>::Real>)
+    {
+        return v.IsNormalized(tolerance);
+    }
+
+    template <typename T, size_t N>
+    bool IsParallel(const TVector<T, N>& v, const TVector<T, N>& b,
+                    typename TVector<T, N>::Real tolerance = Tolerance<typename TVector<T, N>::Real>)
+    {
+        return v.IsParallel(b, tolerance);
+    }
+
+    template <typename T, size_t N>
+    bool IsPerpendicular(const TVector<T, N>& v, const TVector<T, N>& b,
+                         typename TVector<T, N>::Real tolerance = Tolerance<typename TVector<T, N>::Real>)
+    {
+        return v.IsPerpendicular(b, tolerance);
+    }
+
+    template <typename T, size_t N>
+    auto Floor(const TVector<T, N>& v)
+    {
+        return v.Floor();
+    }
+
+    template <typename T, size_t N>
+    auto Ceil(const TVector<T, N>& v)
+    {
+        return v.Ceil();
+    }
+
+    template <typename T, size_t N>
+    auto Round(const TVector<T, N>& v)
+    {
+        return v.Round();
+    }
+
+    template <typename T, size_t N>
+    auto Snap(const TVector<T, N>& v, typename TVector<T, N>::Real increment)
+    {
+        return v.Snap(increment);
+    }
+
+    template <std::floating_point T>
+    auto FromAngle(T radians)
+    {
+        return TVector2<T>::FromAngle(radians);
+    }
+
+    template <std::floating_point T>
+    TVector2<T> ApplyAxialDeadzone(const TVector2<T>& value, std::type_identity_t<T> inner,
+                                   std::type_identity_t<T> outer = 1)
+    {
+        return value.ApplyAxialDeadzone(inner, outer);
+    }
+
+    template <std::floating_point T>
+    TVector2<T> ApplyRadialDeadzone(const TVector2<T>& v, std::type_identity_t<T> inner,
+                                    std::type_identity_t<T> outer = 1)
+    {
+        return v.ApplyRadialDeadzone(inner, outer);
     }
 
     template <typename V>
