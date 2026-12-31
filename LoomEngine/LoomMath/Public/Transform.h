@@ -6,7 +6,7 @@
 
 namespace Loom
 {
-    template<std::floating_point T>
+    template <std::floating_point T>
     struct TTransform
     {
         using V = TVector3<T>;
@@ -19,10 +19,14 @@ namespace Loom
 
         constexpr TTransform() = default;
         constexpr TTransform(const V& position, const Q& rotation, const V& scale = V::One())
-            : Position(position), Rotation(rotation), Scale(scale) {}
-        template<typename U>
+            : Position(position), Rotation(rotation), Scale(scale)
+        {
+        }
+        template <typename U>
         constexpr explicit TTransform(const TTransform<U>& other)
-            : Position(other.Position), Rotation(other.Rotation), Scale(other.Scale) {}
+            : Position(other.Position), Rotation(other.Rotation), Scale(other.Scale)
+        {
+        }
 
         static constexpr TTransform Identity() { return {}; }
         constexpr bool operator==(const TTransform&) const = default;
@@ -37,21 +41,30 @@ namespace Loom
         {
             auto basis = Rotation.ToMatrix();
             M result;
-            for (size_t i = 0; i < 3; ++i) result[i] = TVector4<T>(basis[i] * Scale[i], 0);
+            for (size_t i = 0; i < 3; ++i)
+            {
+                result[i] = TVector4<T>(basis[i] * Scale[i], 0);
+            }
             result[3] = TVector4<T>(Position, 1);
             return result;
         }
 
         static bool TryFromMatrix(const M& m, TTransform& result, T tolerance = Math::Tolerance<T>)
         {
-            if (!m.IsFinite() || m[0].W != 0 || m[1].W != 0 || m[2].W != 0 || m[3].W != 1) return false;
+            if (!m.IsFinite() || m[0].W != 0 || m[1].W != 0 || m[2].W != 0 || m[3].W != 1)
+            {
+                return false;
+            }
             TMatrix3<T> basis;
             V scale;
             for (size_t i = 0; i < 3; ++i)
             {
                 V axis(m[i]);
                 scale[i] = axis.Length();
-                if (!Math::IsFinite(scale[i]) || !axis.TryNormalize(basis[i])) return false;
+                if (!Math::IsFinite(scale[i]) || !axis.TryNormalize(basis[i]))
+                {
+                    return false;
+                }
             }
             if (basis.Determinant() < 0)
             {
@@ -59,7 +72,10 @@ namespace Loom
                 scale.X = -scale.X;
             }
             Q rotation;
-            if (!Q::TryFromMatrix(basis, rotation, tolerance)) return false;
+            if (!Q::TryFromMatrix(basis, rotation, tolerance))
+            {
+                return false;
+            }
             result = TTransform(V(m[3]), rotation, scale);
             return true;
         }
@@ -71,79 +87,93 @@ namespace Loom
         bool TryCompose(const TTransform& local, TTransform& result, T tolerance = Math::Tolerance<T>) const
         {
             Q unit;
-            if (!Rotation.TryNormalize(unit) || !local.Rotation.TryNormalize(unit)) return false;
+            if (!Rotation.TryNormalize(unit) || !local.Rotation.TryNormalize(unit))
+            {
+                return false;
+            }
             return TryFromMatrix(ToWorldSpace(local), result, tolerance);
         }
         bool TryInverse(TTransform& result, T tolerance = Math::Tolerance<T>) const
         {
             Q unit;
             M inverse;
-            return Rotation.TryNormalize(unit) && ToMatrix().TryInverse(inverse, tolerance)
-                && TryFromMatrix(inverse, result, tolerance);
+            return Rotation.TryNormalize(unit) && ToMatrix().TryInverse(inverse, tolerance) &&
+                   TryFromMatrix(inverse, result, tolerance);
         }
     };
 
     using TransformF = TTransform<float32>;
     using TransformD = TTransform<float64>;
     using Transform = TransformF;
-}
+} // namespace Loom
 
 namespace Loom::Math
 {
-    template<std::floating_point T>
-    constexpr bool IsFinite(const TTransform<T>& transform) { return transform.IsFinite(); }
+    template <std::floating_point T>
+    constexpr bool IsFinite(const TTransform<T>& transform)
+    {
+        return transform.IsFinite();
+    }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     auto TransformPoint(const TTransform<T>& transform, const typename TTransform<T>::V& point)
     {
         return transform.TransformPoint(point);
     }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     auto TransformDirection(const TTransform<T>& transform, const typename TTransform<T>::V& direction)
     {
         return transform.TransformDirection(direction);
     }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     auto InverseTransformPoint(const TTransform<T>& transform, const typename TTransform<T>::V& point)
     {
         return transform.InverseTransformPoint(point);
     }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     auto InverseTransformDirection(const TTransform<T>& transform, const typename TTransform<T>::V& direction)
     {
         return transform.InverseTransformDirection(direction);
     }
 
-    template<std::floating_point T>
-    auto ToMatrix(const TTransform<T>& transform) { return transform.ToMatrix(); }
+    template <std::floating_point T>
+    auto ToMatrix(const TTransform<T>& transform)
+    {
+        return transform.ToMatrix();
+    }
 
-    template<std::floating_point T>
-    bool TryFromMatrix(const TMatrix4<T>& m, TTransform<T>& result,
-                       std::type_identity_t<T> tolerance = Tolerance<T>)
+    template <std::floating_point T>
+    bool TryFromMatrix(const TMatrix4<T>& m, TTransform<T>& result, std::type_identity_t<T> tolerance = Tolerance<T>)
     {
         return TTransform<T>::TryFromMatrix(m, result, tolerance);
     }
 
-    template<std::floating_point T>
-    auto ToWorldSpace(const TTransform<T>& parent, const TTransform<T>& local) { return parent.ToWorldSpace(local); }
+    template <std::floating_point T>
+    auto ToWorldSpace(const TTransform<T>& parent, const TTransform<T>& local)
+    {
+        return parent.ToWorldSpace(local);
+    }
 
-    template<std::floating_point T>
-    auto ToLocalSpace(const TTransform<T>& parent, const TTransform<T>& world) { return parent.ToLocalSpace(world); }
+    template <std::floating_point T>
+    auto ToLocalSpace(const TTransform<T>& parent, const TTransform<T>& world)
+    {
+        return parent.ToLocalSpace(world);
+    }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     bool TryCompose(const TTransform<T>& parent, const TTransform<T>& local, TTransform<T>& result,
                     std::type_identity_t<T> tolerance = Tolerance<T>)
     {
         return parent.TryCompose(local, result, tolerance);
     }
 
-    template<std::floating_point T>
+    template <std::floating_point T>
     bool TryInverse(const TTransform<T>& transform, TTransform<T>& result,
                     std::type_identity_t<T> tolerance = Tolerance<T>)
     {
         return transform.TryInverse(result, tolerance);
     }
-}
+} // namespace Loom::Math

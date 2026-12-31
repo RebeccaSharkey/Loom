@@ -20,14 +20,13 @@ namespace Loom
         EventSink(const EventSink&) = delete;
         EventSink& operator=(const EventSink&) = delete;
 
-        EventSink(EventSink&& other) noexcept
-            : EventHandles(std::move(other.EventHandles))
+        EventSink(EventSink&& other) noexcept : EventHandles(std::move(other.EventHandles))
         {
             other.EventHandles.clear();
         };
         EventSink& operator=(EventSink&& other) noexcept
         {
-            if ( this != &other )
+            if (this != &other)
             {
                 UnsubscribeAll();
                 EventHandles = std::move(other.EventHandles);
@@ -46,14 +45,18 @@ namespace Loom
 
         void Unsubscribe(EventHandle eventHandle)
         {
-            auto it = std::find_if(EventHandles.begin(), EventHandles.end(), [&](const EventHandle& handle)
-            {
-                return handle.GetEventID() == eventHandle.GetEventID()
-                    && handle.GetIndex() == eventHandle.GetIndex()
-                    && handle.GetGeneration() == eventHandle.GetGeneration();
-            });
+            auto it = std::find_if(EventHandles.begin(), EventHandles.end(),
+                                   [&](const EventHandle& handle)
+                                   {
+                                       return handle.GetEventID() == eventHandle.GetEventID() &&
+                                              handle.GetIndex() == eventHandle.GetIndex() &&
+                                              handle.GetGeneration() == eventHandle.GetGeneration();
+                                   });
 
-            if (it == EventHandles.end()) return;
+            if (it == EventHandles.end())
+            {
+                return;
+            }
 
             EventBus::Unsubscribe(*it);
             EventHandles.erase(it);
@@ -61,7 +64,7 @@ namespace Loom
 
         void UnsubscribeAll()
         {
-            for ( const EventHandle& handle : EventHandles )
+            for (const EventHandle& handle : EventHandles)
             {
                 EventBus::Unsubscribe(handle);
             }
@@ -74,4 +77,4 @@ namespace Loom
     private:
         std::vector<EventHandle> EventHandles;
     };
-}
+} // namespace Loom

@@ -19,22 +19,22 @@
 #include "Log/Sinks/FileSink.h"
 
 #ifdef LOOM_PLATFORM_WINDOWS
-    #ifndef NOMINMAX
-        #define NOMINMAX
-    #endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 
-    #ifndef WIN32_LEAN_AND_MEAN
-        #define WIN32_LEAN_AND_MEAN
-    #endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 
-    #include <Windows.h>
+#include <Windows.h>
 #endif
 
 namespace Loom
 {
     static std::atomic<bool> bLogInitialized = false;
-    std::unique_ptr<ConsoleSink> Log::s_ConsoleSink;
-    std::unique_ptr<FileSink>    Log::s_FileSink;
+    std::unique_ptr<ConsoleSink> Log::ConsoleOutputSink;
+    std::unique_ptr<FileSink> Log::FileOutputSink;
 
     namespace
     {
@@ -51,7 +51,7 @@ namespace Loom
             SetConsoleMode(outputHandle, doubleWordMode);
 #endif
         }
-    }
+    } // namespace
 
     bool Log::Init()
     {
@@ -78,8 +78,8 @@ namespace Loom
 
         LogStack::AttachSink(consoleSink.get());
         LogStack::AttachSink(fileSink.get());
-        s_ConsoleSink = std::move(consoleSink);
-        s_FileSink = std::move(fileSink);
+        ConsoleOutputSink = std::move(consoleSink);
+        FileOutputSink = std::move(fileSink);
 
         bLogInitialized.store(true);
         return true;
@@ -87,12 +87,12 @@ namespace Loom
 
     void Log::Shutdown()
     {
-        s_ConsoleSink.reset();
-        s_FileSink.reset();
+        ConsoleOutputSink.reset();
+        FileOutputSink.reset();
         bLogInitialized.store(false);
     }
 
-    void Log::Write(const LogLevel logLevel, const char *tag, const char *message, ...)
+    void Log::Write(const LogLevel logLevel, const char* tag, const char* message, ...)
     {
         if (!bLogInitialized.load(std::memory_order_acquire))
         {
@@ -127,8 +127,7 @@ namespace Loom
         // Tag handling (ensure null-terminated and no overrun)
         char tagBuffer[TAG_SIZE]{};
         std::snprintf(tagBuffer, TAG_SIZE, "%s", tag);
-        tagBuffer[TAG_SIZE-1] = '\0';
-
+        tagBuffer[TAG_SIZE - 1] = '\0';
 
         const char* bufferPointer = tempBuffer;
         const char* bufferEnd = tempBuffer + messageLength;
@@ -140,7 +139,7 @@ namespace Loom
             auto bufferRemaining = static_cast<size_t>(bufferEnd - bufferPointer);
             size_t copyLength = (bufferRemaining < MESSAGE_SIZE - 1) ? bufferRemaining : MESSAGE_SIZE - 1;
 
-            //UTF-8 Safe Truncation
+            // UTF-8 Safe Truncation
             const char* split = bufferPointer + copyLength;
             while (split > bufferPointer && ((*split & 0xC0) == 0x80))
             {
@@ -156,7 +155,8 @@ namespace Loom
             LogMessage log{};
             log.Level = logLevel;
             log.Timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch()).count();
+                                std::chrono::system_clock::now().time_since_epoch())
+                                .count();
             std::memcpy(log.Tag, tagBuffer, TAG_SIZE);
             std::memcpy(log.Message, bufferPointer, safeLength);
             log.Message[safeLength] = '\0';
@@ -171,4 +171,4 @@ namespace Loom
     {
         LogStack::ForceFlush();
     }
-}
+} // namespace Loom

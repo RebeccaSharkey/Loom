@@ -9,16 +9,16 @@ namespace Loom
 {
     class ConsoleSink : public ILogSink
     {
-        public:
-            ~ConsoleSink() override;
+    public:
+        ~ConsoleSink() override;
 
-            bool Init(bool bInitEnabled, LogLevel minLogLevel = LogLevel::Quiet) override;
+        bool Init(bool bInitEnabled, LogLevel minLogLevel = LogLevel::Quiet) override;
 
-            void Log(const LogMessage& message) override;
-            void Flush() override;
+        void Log(const LogMessage& message) override;
+        void Flush() override;
 
-        protected:
-            [[nodiscard]] const char *GetLogLevelColour(LogLevel level) const override;
-            std::mutex OutputMutex;
+    protected:
+        [[nodiscard]] const char* GetLogLevelColour(LogLevel level) const override;
+        std::mutex OutputMutex;
     };
-}
+} // namespace Loom

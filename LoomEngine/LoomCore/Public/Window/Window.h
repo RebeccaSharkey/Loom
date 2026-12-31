@@ -11,10 +11,13 @@ namespace Loom
         std::string Title;
         uint32 Width;
         uint32 Height;
-        bool VSync;
+        bool bVSync;
 
-        WindowSpecification(const std::string& title = "Loom Engine", const uint32 width = 1280, const uint32 height = 720, const bool vSync = true)
-            : Title(title), Width(width), Height(height), VSync(vSync) {};
+        WindowSpecification(const std::string& title = "Loom Engine", const uint32 width = 1280,
+                            const uint32 height = 720, const bool bInVSync = true)
+            : Title(title), Width(width), Height(height), bVSync(bInVSync)
+        {
+        }
     };
 
     struct WindowID
@@ -39,7 +42,7 @@ namespace Loom
         virtual uint32 GetHeight() const = 0;
         virtual void SetHeight(uint32 height) = 0;
 
-        virtual void SetVSync(bool enabled) = 0;
+        virtual void SetVSync(bool bEnabled) = 0;
         virtual bool IsVSync() const = 0;
     };
-}
+} // namespace Loom

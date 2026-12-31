@@ -5,29 +5,29 @@
 
 namespace Loom
 {
-    Window *Window::Create(const WindowSpecification &spec)
+    Window* Window::Create(const WindowSpecification& spec)
     {
         return new SDLWindow(spec);
     }
 
-    SDLWindow::SDLWindow(const WindowSpecification &spec)
+    SDLWindow::SDLWindow(const WindowSpecification& spec)
     {
         CreateSDLWindow(spec);
     }
 
     SDLWindow::~SDLWindow()
     {
-        window.reset();
+        WindowHandle.reset();
     }
 
-    void SDLWindow::CreateSDLWindow(const WindowSpecification &spec)
+    void SDLWindow::CreateSDLWindow(const WindowSpecification& spec)
     {
-        //TODO - Take in flags from spec, maybe...? I could make an enum and then convert that enum to flags with the utils
+        // TODO - Take in flags from spec, maybe...? I could make an enum and then convert that enum to flags with the utils
 
-        window.reset(SDL_CreateWindow(spec.Title.c_str(), spec.Width, spec.Height, 0));
-        LOOM_VERIFY(window.get(), SDL_GetError());
+        WindowHandle.reset(SDL_CreateWindow(spec.Title.c_str(), spec.Width, spec.Height, 0));
+        LOOM_VERIFY(WindowHandle.get(), SDL_GetError());
 
-        if (!SDL_SetHint(SDL_HINT_RENDER_VSYNC, spec.VSync ? "1" : "0"))
+        if (!SDL_SetHint(SDL_HINT_RENDER_VSYNC, spec.bVSync ? "1" : "0"))
         {
             LOOM_LOG_WARNING("Window", "Failed to Enable V-SYNC");
         }
@@ -35,12 +35,11 @@ namespace Loom
 
     WindowID SDLWindow::GetID() const
     {
-        return WindowID{SDL_GetWindowID(window.get())};
+        return WindowID{SDL_GetWindowID(WindowHandle.get())};
     }
 
     void SDLWindow::SetWidth(uint32 width)
     {
-
     }
 
     uint32 SDLWindow::GetWidth() const
@@ -50,7 +49,6 @@ namespace Loom
 
     void SDLWindow::SetHeight(uint32 height)
     {
-
     }
 
     uint32 SDLWindow::GetHeight() const
@@ -58,13 +56,12 @@ namespace Loom
         return 0;
     }
 
-    void SDLWindow::SetVSync(bool enabled)
+    void SDLWindow::SetVSync(bool bEnabled)
     {
-
     }
 
     bool SDLWindow::IsVSync() const
     {
         return false;
     }
-}
+} // namespace Loom

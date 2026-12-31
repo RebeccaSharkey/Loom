@@ -6,9 +6,11 @@ namespace Loom::Math::Detail
 {
     namespace
     {
-        template<typename T> struct Pack;
+        template <typename T>
+        struct Pack;
 
-        template<> struct Pack<float32>
+        template <>
+        struct Pack<float32>
         {
             using T = float32;
             using V = __m256;
@@ -23,10 +25,7 @@ namespace Loom::Math::Detail
             static V Abs(V a) { return _mm256_andnot_ps(Broadcast(-0.0f), a); }
             static V And(V a, V b) { return _mm256_and_ps(a, b); }
             static V Greater(V a, V b) { return _mm256_cmp_ps(a, b, _CMP_GT_OQ); }
-            static V Select(V mask, V yes, V no)
-            {
-                return _mm256_blendv_ps(no, yes, mask);
-            }
+            static V Select(V mask, V yes, V no) { return _mm256_blendv_ps(no, yes, mask); }
             static V MultiplyAdd(V a, V b, V c)
             {
 #if defined(LOOM_FMA)
@@ -37,7 +36,8 @@ namespace Loom::Math::Detail
             }
         };
 
-        template<> struct Pack<float64>
+        template <>
+        struct Pack<float64>
         {
             using T = float64;
             using V = __m256d;
@@ -52,10 +52,7 @@ namespace Loom::Math::Detail
             static V Abs(V a) { return _mm256_andnot_pd(Broadcast(-0.0), a); }
             static V And(V a, V b) { return _mm256_and_pd(a, b); }
             static V Greater(V a, V b) { return _mm256_cmp_pd(a, b, _CMP_GT_OQ); }
-            static V Select(V mask, V yes, V no)
-            {
-                return _mm256_blendv_pd(no, yes, mask);
-            }
+            static V Select(V mask, V yes, V no) { return _mm256_blendv_pd(no, yes, mask); }
             static V MultiplyAdd(V a, V b, V c)
             {
 #if defined(LOOM_FMA)
@@ -65,7 +62,7 @@ namespace Loom::Math::Detail
 #endif
             }
         };
-    }
-}
+    } // namespace
+} // namespace Loom::Math::Detail
 
 #include "Simd.inl"

@@ -18,13 +18,13 @@ namespace Loom
         ILogSink& operator=(ILogSink&&) = delete;
         virtual ~ILogSink() = default;
 
-        virtual bool Init (bool bInitEnabled, LogLevel minLogLevel = LogLevel::Quiet);
-        virtual void Shutdown ();
+        virtual bool Init(bool bInitEnabled, LogLevel minLogLevel = LogLevel::Quiet);
+        virtual void Shutdown();
 
         virtual void Log(const LogMessage& message) = 0;
         virtual void Flush() = 0;
 
-        virtual void SetEnabled ( bool bInEnabled ) { bEnabled = bInEnabled; }
+        virtual void SetEnabled(bool bInEnabled) { bEnabled = bInEnabled; }
         [[nodiscard]] virtual bool IsEnabled() const { return bEnabled; }
 
     protected:
@@ -40,5 +40,4 @@ namespace Loom
         [[nodiscard]] virtual const char* GetLogLevelString(LogLevel level) const;
         [[nodiscard]] virtual const char* GetLogLevelColour(LogLevel level) const { return ""; };
     };
-}
-
+} // namespace Loom

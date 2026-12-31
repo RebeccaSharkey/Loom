@@ -12,7 +12,11 @@ static std::wstring Quote(const std::wstring& value)
     size_t slashes = 0;
     for (wchar_t character : value)
     {
-        if (character == L'\\') { ++slashes; continue; }
+        if (character == L'\\')
+        {
+            ++slashes;
+            continue;
+        }
         quoted.append(character == L'\"' ? slashes * 2 + 1 : slashes, L'\\');
         quoted += character;
         slashes = 0;
@@ -24,7 +28,10 @@ static std::wstring Quote(const std::wstring& value)
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
     wchar_t executable[32768]{};
-    if (!GetModuleFileNameW(nullptr, executable, 32768)) return 1;
+    if (!GetModuleFileNameW(nullptr, executable, 32768))
+    {
+        return 1;
+    }
     const auto base = std::filesystem::path(executable).parent_path();
     auto script = base / L"tools" / L"ProjectWorkflow" / L"New-LoomProjectGui.ps1";
     // Also support executables launched directly from a repository build tree.
@@ -34,7 +41,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         for (int depth = 0; depth < 4; ++depth)
         {
             script = ancestor / L"Tools" / L"ProjectWorkflow" / L"New-LoomProjectGui.ps1";
-            if (std::filesystem::exists(script)) break;
+            if (std::filesystem::exists(script))
+            {
+                break;
+            }
             ancestor = ancestor.parent_path();
         }
     }
@@ -45,13 +55,22 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
 
     wchar_t windows[32768]{};
-    if (!GetWindowsDirectoryW(windows, 32768)) return 1;
+    if (!GetWindowsDirectoryW(windows, 32768))
+    {
+        return 1;
+    }
     const auto powershell = std::filesystem::path(windows) / L"System32/WindowsPowerShell/v1.0/powershell.exe";
     std::wstring command = Quote(powershell.wstring()) + L" -NoProfile -STA -ExecutionPolicy Bypass -File " + Quote(script.wstring());
     int count = 0;
     LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-    if (!arguments) return 1;
-    for (int index = 1; index < count; ++index) command += L" " + Quote(arguments[index]);
+    if (!arguments)
+    {
+        return 1;
+    }
+    for (int index = 1; index < count; ++index)
+    {
+        command += L" " + Quote(arguments[index]);
+    }
     LocalFree(arguments);
 
     STARTUPINFOW startup{};

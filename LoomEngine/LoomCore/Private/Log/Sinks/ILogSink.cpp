@@ -18,19 +18,28 @@ namespace Loom
         LogStack::DetachSink(this);
     }
 
-    const char * ILogSink::GetLogLevelString(const LogLevel level) const
+    const char* ILogSink::GetLogLevelString(const LogLevel level) const
     {
         switch (level)
         {
-            case LogLevel::Quiet:       return "QUIET";
-            case LogLevel::Debug:       return "DEBUG";
-            case LogLevel::Trace:       return "TRACE";
-            case LogLevel::Info:        return "INFO";
-            case LogLevel::Notice:      return "NOTICE";
-            case LogLevel::Warning:     return "WARNING";
-            case LogLevel::Error:       return "ERROR";
-            case LogLevel::Critical:    return "CRITICAL";
-            default:                    return "UNKNOWN";
+        case LogLevel::Quiet:
+            return "QUIET";
+        case LogLevel::Debug:
+            return "DEBUG";
+        case LogLevel::Trace:
+            return "TRACE";
+        case LogLevel::Info:
+            return "INFO";
+        case LogLevel::Notice:
+            return "NOTICE";
+        case LogLevel::Warning:
+            return "WARNING";
+        case LogLevel::Error:
+            return "ERROR";
+        case LogLevel::Critical:
+            return "CRITICAL";
+        default:
+            return "UNKNOWN";
         }
     }
-}
+} // namespace Loom

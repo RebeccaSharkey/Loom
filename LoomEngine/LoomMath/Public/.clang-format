@@ -1,0 +1,5 @@
+# Public headers permit compact empty and single-statement functions.
+BasedOnStyle: InheritParentConfig
+AllowShortFunctionsOnASingleLine: All
+ColumnLimit: 120
+BreakTemplateDeclarations: Yes

@@ -18,16 +18,16 @@ namespace Loom
 {
     enum class EventPriority : int32
     {
-        Engine      = 0,    // Engine
-        Debug       = 100,  // Console and Profiler
-        UI          = 200,  // Menus and HUDs
-        Gameplay    = 300,  // Default
-        Late        = 400   // Logging and Analytics
+        Engine = 0,     // Engine
+        Debug = 100,    // Console and Profiler
+        UI = 200,       // Menus and HUDs
+        Gameplay = 300, // Default
+        Late = 400      // Logging and Analytics
     };
 
     struct EventContext
     {
-        bool Handled = false;
+        bool bHandled = false;
 
         // TODO: Analytics setup here for "What consumed the event"
     };
@@ -37,13 +37,10 @@ namespace Loom
         EventID ID;
         std::shared_ptr<void> Data;
 
-        template<typename EventT>
+        template <typename EventT>
         static QueuedEvent Create(const EventT& event)
         {
-            return QueuedEvent{
-                EventType<EventT>::ID(),
-                std::make_shared<EventT>(event)
-            };
+            return QueuedEvent{EventType<EventT>::ID(), std::make_shared<EventT>(event)};
         }
     };
 
@@ -54,7 +51,7 @@ namespace Loom
         friend class EventSink;
 
     private:
-        template<typename EventT, typename CallbackT>
+        template <typename EventT, typename CallbackT>
         static EventHandle Subscribe(CallbackT&& callback, EventPriority priority = EventPriority::Gameplay);
 
         static void Unsubscribe(const EventHandle& handle);
@@ -62,10 +59,10 @@ namespace Loom
     public:
         static void UnsubscribeAll();
 
-        template<typename EventT>
+        template <typename EventT>
         static void Broadcast(const EventT& event);
 
-        template<typename EventT>
+        template <typename EventT>
         static void Enqueue(const EventT& event);
 
         // Deliver the current queue in order. Events enqueued by listeners wait
@@ -89,7 +86,7 @@ namespace Loom
             std::deque<Slot> Slots;
             std::vector<uint32> Order;
             std::vector<uint32> FreeList;
-            bool OrderDirty = false;
+            bool bOrderDirty = false;
         };
 
         static std::unordered_map<EventID, Channel>& GetChannels();
@@ -106,14 +103,13 @@ namespace Loom
 
         static void KillSlot(EventID eventID, Channel& channel, uint32 index);
         static void ReclaimSlot(Channel& channel, uint32 index);
-
     };
 
-    template<typename EventT, typename CallbackT>
+    template <typename EventT, typename CallbackT>
     EventHandle EventBus::Subscribe(CallbackT&& callback, EventPriority priority)
     {
         static_assert(std::is_class_v<EventT>,
-            "EventT must be a plain event struct -- not a pointer, reference or built-in type");
+                      "EventT must be a plain event struct -- not a pointer, reference or built-in type");
 
         EventCallback tempCallback;
 
@@ -127,7 +123,7 @@ namespace Loom
         else
         {
             static_assert(std::is_invocable_v<CallbackT, const EventT&>,
-                "Listener must be callable as (const EventT&) or (const EventT&, EventContext&)");
+                          "Listener must be callable as (const EventT&) or (const EventT&, EventContext&)");
 
             tempCallback = [cb = std::forward<CallbackT>(callback)](const void* event, EventContext&) mutable
             {
@@ -138,23 +134,23 @@ namespace Loom
         return InternalSubscribe(EventType<EventT>::ID(), std::move(tempCallback), priority);
     }
 
-    template<typename EventT>
+    template <typename EventT>
     void EventBus::Broadcast(const EventT& event)
     {
         static_assert(std::is_class_v<EventT>,
-            "EventT must be a plain event struct -- not a pointer, reference or built-in type");
+                      "EventT must be a plain event struct -- not a pointer, reference or built-in type");
 
         InternalBroadcast(EventType<EventT>::ID(), &event);
     }
 
-    template<typename EventT>
+    template <typename EventT>
     void EventBus::Enqueue(const EventT& event)
     {
         static_assert(std::is_class_v<EventT>,
-            "EventT must be a plain event struct -- not a pointer, reference or built-in type");
+                      "EventT must be a plain event struct -- not a pointer, reference or built-in type");
         static_assert(std::is_copy_constructible_v<EventT>, "EventT must be copyable to enqueue");
 
         std::lock_guard lock(GetQueueMutex());
         GetQueue().push_back(QueuedEvent::Create(event));
     }
-}
+} // namespace Loom

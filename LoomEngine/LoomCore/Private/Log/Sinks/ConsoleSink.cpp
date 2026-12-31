@@ -15,7 +15,7 @@ namespace Loom
         return ILogSink::Init(bInitEnabled, minLogLevel);
     }
 
-    void ConsoleSink::Log(const LogMessage &message)
+    void ConsoleSink::Log(const LogMessage& message)
     {
         if (!IsEnabled() || !AllowedLogLevel(message.Level))
         {
@@ -24,7 +24,7 @@ namespace Loom
 
         std::lock_guard lock(OutputMutex);
 
-        //Format Timestamp
+        // Format Timestamp
         char timeBuffer[32]{};
         std::snprintf(timeBuffer, sizeof(timeBuffer), "%llu", static_cast<unsigned long long>(message.Timestamp));
         const char* level = GetLogLevelString(message.Level);
@@ -39,8 +39,7 @@ namespace Loom
             timeBuffer,
             level,
             message.Tag,
-            message.Message
-        );
+            message.Message);
 
         if (message.Level >= LogLevel::Warning)
         {
@@ -53,21 +52,28 @@ namespace Loom
         std::fflush(stdout);
     }
 
-    const char * ConsoleSink::GetLogLevelColour(const LogLevel level) const
+    const char* ConsoleSink::GetLogLevelColour(const LogLevel level) const
     {
         switch (level)
         {
-            case LogLevel::Quiet:       return "\033[37m"; // White
-            case LogLevel::Debug:       return "\033[37m"; // White
-            case LogLevel::Trace:       return "\033[37m"; // White
-            case LogLevel::Info:        return "\033[37m"; // White
-            case LogLevel::Notice:      return "\033[36m"; // Cyan
-            case LogLevel::Warning:     return "\033[33m"; // Yellow
-            case LogLevel::Error:       return "\033[31m"; // Red
-            case LogLevel::Critical:    return "\033[31m"; // Red
-            default:                    return "\033[0m";  // Reset
+        case LogLevel::Quiet:
+            return "\033[37m"; // White
+        case LogLevel::Debug:
+            return "\033[37m"; // White
+        case LogLevel::Trace:
+            return "\033[37m"; // White
+        case LogLevel::Info:
+            return "\033[37m"; // White
+        case LogLevel::Notice:
+            return "\033[36m"; // Cyan
+        case LogLevel::Warning:
+            return "\033[33m"; // Yellow
+        case LogLevel::Error:
+            return "\033[31m"; // Red
+        case LogLevel::Critical:
+            return "\033[31m"; // Red
+        default:
+            return "\033[0m"; // Reset
         }
     }
-}
-
-
+} // namespace Loom

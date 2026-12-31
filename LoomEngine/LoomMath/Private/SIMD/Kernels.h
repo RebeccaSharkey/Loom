@@ -8,10 +8,20 @@
 namespace Loom::Math::Detail
 {
     // Only plain pointers and scalars cross an ISA boundary.
-    template<typename T> struct Streams { T* X; T* Y; T* Z; };
-    template<typename T> struct Coefficients { T Rows[3][4]; };
+    template <typename T>
+    struct Streams
+    {
+        T* X;
+        T* Y;
+        T* Z;
+    };
+    template <typename T>
+    struct Coefficients
+    {
+        T Rows[3][4];
+    };
 
-    template<typename T>
+    template <typename T>
     struct Kernels
     {
         using Input = Streams<const T>;
@@ -29,15 +39,32 @@ namespace Loom::Math::Detail
         Kernels<float32> Single;
         Kernels<float64> Double;
 
-        template<typename T> const Kernels<T>& Get() const
+        template <typename T>
+        const Kernels<T>& Get() const
         {
-            if constexpr (sizeof(T) == sizeof(float32)) return Single;
-            else return Double;
+            if constexpr (sizeof(T) == sizeof(float32))
+            {
+                return Single;
+            }
+            else
+            {
+                return Double;
+            }
         }
     };
 
-    enum class ISA { Scalar, Auto, SSE2, SSE41, AVX, AVX2, AVX2FMA, Count };
+    enum class ISA
+    {
+        Scalar,
+        Auto,
+        SSE2,
+        SSE41,
+        AVX,
+        AVX2,
+        AVX2FMA,
+        Count
+    };
     const Backend* Available(ISA isa);
     const Backend& Selected(size_t count);
     extern const Backend Scalar, Auto, SSE2, SSE41, AVX, AVX2, AVX2FMA;
-}
+} // namespace Loom::Math::Detail

@@ -19,12 +19,10 @@ namespace Loom
 {
     static constexpr uint64_t FLUSH_INTERVAL_MS = 1000;
 
-    FileSink::FileSink(const size_t bufferSize):
-        BufferSize(bufferSize < 1 ? 1 : bufferSize),
-        FlushThreshold(BufferSize < 2 ? 1 : BufferSize / 2),
-        LogBuffer(std::make_unique<LogMessage[]>(BufferSize))
+    FileSink::FileSink(const size_t bufferSize) : BufferSize(bufferSize < 1 ? 1 : bufferSize),
+                                                  FlushThreshold(BufferSize < 2 ? 1 : BufferSize / 2),
+                                                  LogBuffer(std::make_unique<LogMessage[]>(BufferSize))
     {
-
     }
 
     FileSink::~FileSink()
@@ -39,17 +37,26 @@ namespace Loom
             return false;
         };
 
-        //EnableVirtualTerminalMode();
-        if (Paths::UserData().empty()) Paths::Initialize("Loom");
+        // EnableVirtualTerminalMode();
+        if (Paths::UserData().empty())
+        {
+            Paths::Initialize("Loom");
+        }
 
         // Generate Filename
         const time_t now = time(nullptr);
         std::tm localTime{};
 
 #ifdef LOOM_PLATFORM_WINDOWS
-        if (localtime_s(&localTime, &now) != 0) return false;
+        if (localtime_s(&localTime, &now) != 0)
+        {
+            return false;
+        }
 #else
-        if (!localtime_r(&now, &localTime)) return false;
+        if (!localtime_r(&now, &localTime))
+        {
+            return false;
+        }
 #endif
 
         snprintf(LogFileName, sizeof(LogFileName), "Log--%02d-%02d-%04d--%02d-%02d-%02d.log",
@@ -65,13 +72,16 @@ namespace Loom
 #endif
         if (!FileHandle)
         {
-            std::cerr<<"Failed to create Log File: "<< logPath << std::endl;
+            std::cerr << "Failed to create Log File: " << logPath << std::endl;
             return false;
         }
 
         // Start Flush Thread
         bShutdownRequested = false;
-        FlushThread = std::thread([this] { FlushLoop();});
+        FlushThread = std::thread([this]
+                                  {
+                                      FlushLoop();
+                                  });
 
         return true;
     }
@@ -105,7 +115,7 @@ namespace Loom
         ILogSink::Shutdown();
     }
 
-    void FileSink::Log(const LogMessage &message)
+    void FileSink::Log(const LogMessage& message)
     {
         if (!IsEnabled() || !AllowedLogLevel(message.Level))
         {
@@ -127,7 +137,6 @@ namespace Loom
             bShouldNotify = UnflushedCount >= FlushThreshold;
         }
 
-
         if (bShouldNotify)
         {
             FlushCV.notify_one();
@@ -146,9 +155,9 @@ namespace Loom
         {
             std::unique_lock lock(FlushMutex);
             FlushCV.wait_for(lock, std::chrono::milliseconds(FLUSH_INTERVAL_MS), [this]
-                        {
-                            return bShutdownRequested || UnflushedCount >= FlushThreshold;
-                        });
+                             {
+                                 return bShutdownRequested || UnflushedCount >= FlushThreshold;
+                             });
 
             if (UnflushedCount > 0)
             {
@@ -200,11 +209,12 @@ namespace Loom
         {
             fprintf(FileHandle, "[%013llu][%-8s][%-12s] Dropped %zu log messages due to buffer overflow\n",
                     static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::system_clock::now().time_since_epoch()).count()),
-                     GetLogLevelString(LogLevel::Warning),
+                                                        std::chrono::system_clock::now().time_since_epoch())
+                                                        .count()),
+                    GetLogLevelString(LogLevel::Warning),
                     "FileSink",
                     dropped);
             fflush(FileHandle);
         }
     }
-}
+} // namespace Loom

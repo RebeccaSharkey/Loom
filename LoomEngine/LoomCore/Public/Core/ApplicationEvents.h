@@ -4,5 +4,7 @@
 
 namespace Loom
 {
-    struct ApplicationQuitRequestedEvent {};
-}
+    struct ApplicationQuitRequestedEvent
+    {
+    };
+} // namespace Loom

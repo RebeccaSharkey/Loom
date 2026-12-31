@@ -11,8 +11,7 @@ namespace Loom
     class Paths
     {
     public:
-        static void Initialize(const std::string& applicationName,
-                               const std::filesystem::path& developmentContent = {},
+        static void Initialize(const std::string& applicationName, const std::filesystem::path& developmentContent = {},
                                const std::filesystem::path& packagedContent = "Content");
         static const std::filesystem::path& Content();
         static const std::filesystem::path& UserData();
@@ -21,4 +20,4 @@ namespace Loom
         static std::filesystem::path Settings();
         static std::string ReadContentText(const std::filesystem::path& relativePath);
     };
-}
+} // namespace Loom

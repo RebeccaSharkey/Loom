@@ -17,10 +17,16 @@ int main(int argc, char* argv[])
         for (int i = 1; i < argc; ++i)
         {
             const std::string_view argument(argv[i]);
-            if (argument == "--loom-packaged") Loom::Application::PackagedContent = true;
+            if (argument == "--loom-packaged")
+            {
+                Loom::Application::bPackagedContent = true;
+            }
         }
         std::unique_ptr<Loom::Application> app(Loom::CreateApplication());
-        if (!app) throw std::runtime_error("Loom: CreateApplication returned null");
+        if (!app)
+        {
+            throw std::runtime_error("Loom: CreateApplication returned null");
+        }
         app->Run();
         return 0;
     }

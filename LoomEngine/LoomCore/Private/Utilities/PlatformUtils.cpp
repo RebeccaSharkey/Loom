@@ -14,13 +14,13 @@ Loom::PlatformContext::PlatformContext()
 {
     SDL_SetMainReady();
     LOOM_VERIFY(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS), SDL_GetError());
-    LOOM_LOG_QUIET("Platform", "Platform Initialised" );
+    LOOM_LOG_QUIET("Platform", "Platform Initialised");
 }
 
 Loom::PlatformContext::~PlatformContext()
 {
     SDL_Quit();
-    LOOM_LOG_QUIET("Platform", "Platform shut down" );
+    LOOM_LOG_QUIET("Platform", "Platform shut down");
 }
 
 void Loom::PlatformContext::PollEvents()

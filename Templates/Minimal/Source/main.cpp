@@ -5,7 +5,9 @@
 class GameApplication final : public Loom::Application
 {
 public:
-    GameApplication() : Application(LoomProject::Specification()) {}
+    GameApplication() : Application(LoomProject::Specification())
+    {
+    }
 
     void OnStart() override
     {
@@ -20,4 +22,7 @@ public:
     }
 };
 
-Loom::Application* Loom::CreateApplication() { return new GameApplication(); }
+Loom::Application* Loom::CreateApplication()
+{
+    return new GameApplication();
+}

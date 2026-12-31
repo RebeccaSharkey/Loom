@@ -4,7 +4,7 @@ namespace Loom::Math::Detail
 {
     namespace
     {
-        template<typename T>
+        template <typename T>
         struct Packed
         {
             using P = Pack<T>;
@@ -13,7 +13,7 @@ namespace Loom::Math::Detail
             using Output = Streams<T>;
             static constexpr size_t Width = sizeof(V) / sizeof(T);
 
-            template<typename U>
+            template <typename U>
             static Streams<U> Tail(Streams<U> s, size_t i)
             {
                 return {s.X + i, s.Y + i, s.Z + i};
@@ -28,7 +28,10 @@ namespace Loom::Math::Detail
                     P::Store(out.Y + i, P::Add(P::Load(a.Y + i), P::Load(b.Y + i)));
                     P::Store(out.Z + i, P::Add(P::Load(a.Z + i), P::Load(b.Z + i)));
                 }
-                if (i < count) Scalar.Get<T>().Add(Tail(a, i), Tail(b, i), Tail(out, i), count - i);
+                if (i < count)
+                {
+                    Scalar.Get<T>().Add(Tail(a, i), Tail(b, i), Tail(out, i), count - i);
+                }
             }
 
             static void DotProducts(Input a, Input b, T* out, size_t count)
@@ -40,7 +43,10 @@ namespace Loom::Math::Detail
                     sum = P::MultiplyAdd(P::Load(a.Y + i), P::Load(b.Y + i), sum);
                     P::Store(out + i, P::MultiplyAdd(P::Load(a.Z + i), P::Load(b.Z + i), sum));
                 }
-                if (i < count) Scalar.Get<T>().Dot(Tail(a, i), Tail(b, i), out + i, count - i);
+                if (i < count)
+                {
+                    Scalar.Get<T>().Dot(Tail(a, i), Tail(b, i), out + i, count - i);
+                }
             }
 
             static void NormalizeVectors(Input a, Output out, size_t count)
@@ -66,10 +72,13 @@ namespace Loom::Math::Detail
                     P::Store(out.Y + i, P::Div(y, length));
                     P::Store(out.Z + i, P::Div(z, length));
                 }
-                if (i < count) Scalar.Get<T>().Normalize(Tail(a, i), Tail(out, i), count - i);
+                if (i < count)
+                {
+                    Scalar.Get<T>().Normalize(Tail(a, i), Tail(out, i), count - i);
+                }
             }
 
-            template<bool Point>
+            template <bool bPoint>
             static void TransformVectors(const Coefficients<T>& m, Input a, Output out, size_t count)
             {
                 size_t i = 0;
@@ -81,8 +90,14 @@ namespace Loom::Math::Detail
                         V v = P::Mul(x, P::Broadcast(r[0]));
                         v = P::MultiplyAdd(y, P::Broadcast(r[1]), v);
                         v = P::MultiplyAdd(z, P::Broadcast(r[2]), v);
-                        if constexpr (Point) return P::Add(v, P::Broadcast(r[3]));
-                        else return v;
+                        if constexpr (bPoint)
+                        {
+                            return P::Add(v, P::Broadcast(r[3]));
+                        }
+                        else
+                        {
+                            return v;
+                        }
                     };
                     P::Store(out.X + i, row(m.Rows[0]));
                     P::Store(out.Y + i, row(m.Rows[1]));
@@ -90,18 +105,18 @@ namespace Loom::Math::Detail
                 }
                 if (i < count)
                 {
-                    auto fn = Point ? Scalar.Get<T>().Points : Scalar.Get<T>().Directions;
+                    auto fn = bPoint ? Scalar.Get<T>().Points : Scalar.Get<T>().Directions;
                     fn(m, Tail(a, i), Tail(out, i), count - i);
                 }
             }
         };
 
-        template<typename T>
+        template <typename T>
         constexpr Kernels<T> Simd()
         {
             using K = Packed<T>;
-            return {K::AddVectors, K::DotProducts, K::NormalizeVectors,
-                    K::template TransformVectors<false>, K::template TransformVectors<true>};
+            return {K::AddVectors, K::DotProducts, K::NormalizeVectors, K::template TransformVectors<false>,
+                    K::template TransformVectors<true>};
         }
-    }
-}
+    } // namespace
+} // namespace Loom::Math::Detail

@@ -11,5 +11,4 @@ namespace Loom
     public:
         void Test();
     };
-}
-
+} // namespace Loom

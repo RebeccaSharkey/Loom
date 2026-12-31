@@ -20,13 +20,16 @@
 namespace Loom
 {
     Application* Application::Instance = nullptr;
-    bool Application::PackagedContent = false;
+    bool Application::bPackagedContent = false;
 
-    Application::Application(const ApplicationSpecification &spec)
-        :m_Specification(spec)
+    Application::Application(const ApplicationSpecification& spec)
+        : Specification(spec)
     {
-        Paths::Initialize(spec.Name, PackagedContent ? "" : spec.DevelopmentContentRoot, spec.PackagedContentRoot);
-        if (!Log::Init()) throw std::runtime_error("Loom: logging initialization failed");
+        Paths::Initialize(spec.Name, bPackagedContent ? "" : spec.DevelopmentContentRoot, spec.PackagedContentRoot);
+        if (!Log::Init())
+        {
+            throw std::runtime_error("Loom: logging initialization failed");
+        }
 
         LOOM_LOG_NOTICE("Loom", "Starting Loom Engine...");
         LOOM_LOG_NOTICE("Paths", "Content: %s", Paths::Content().string().c_str());
@@ -36,10 +39,10 @@ namespace Loom
         LOOM_ASSERT(!Instance, "Application already exists");
         Instance = this;
 
-        m_PlatformContext = std::make_unique<PlatformContext>();
+        Platform = std::make_unique<PlatformContext>();
 
-        m_Window.reset(Window::Create(m_Specification.WindowSpec));
-        LOOM_ASSERT(m_Window, "Application::Application - Failed to create window");
+        MainWindow.reset(Window::Create(Specification.WindowSpec));
+        LOOM_ASSERT(MainWindow, "Application::Application - Failed to create window");
         BindEvents();
 
         // TODO: Init Renderer
@@ -50,8 +53,8 @@ namespace Loom
         ApplicationEvents.UnsubscribeAll();
 
         // TODO: Shutdown Renderer
-        m_Window.reset();
-        m_PlatformContext.reset();
+        MainWindow.reset();
+        Platform.reset();
 
         Instance = nullptr;
 
@@ -77,7 +80,7 @@ namespace Loom
             Time::UpdateTime(deltaTime);
 
             // TODO: Begin the input frame here, before polling devices.
-            m_PlatformContext->PollEvents();
+            Platform->PollEvents();
 
             // Flush Events (A.K.A actually deliver events)
             EventBus::Flush();
@@ -96,18 +99,21 @@ namespace Loom
 
     void Application::BindEvents()
     {
-        const WindowID mainWindowID = m_Window->GetID();
+        const WindowID mainWindowID = MainWindow->GetID();
         ApplicationEvents.Subscribe<WindowCloseRequestedEvent>(
             [this, mainWindowID](const WindowCloseRequestedEvent& event)
             {
-                if (event.windowID == mainWindowID)
+                if (event.WindowID == mainWindowID)
+                {
                     RequestExit();
-            }, EventPriority::Engine);
+                }
+            },
+            EventPriority::Engine);
 
         ApplicationEvents.Subscribe<ApplicationQuitRequestedEvent>([this](const ApplicationQuitRequestedEvent&)
-        {
-            RequestExit();
-        }, EventPriority::Engine);
+                                                                   {
+                                                                       RequestExit();
+                                                                   },
+                                                                   EventPriority::Engine);
     }
-}
-
+} // namespace Loom

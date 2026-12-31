@@ -15,5 +15,4 @@ namespace Loom
         uint64 Timestamp;
         uint32 ThreadID;
     };
-}
-
+} // namespace Loom

@@ -15,7 +15,7 @@ namespace Loom
         Warning,
         Error,
         Critical,
-        NONE //Don't log anything
+        NONE // Don't log anything
     };
 
 // Define what level the engine/project will log to
@@ -27,5 +27,4 @@ namespace Loom
     {
         return static_cast<int>(level) >= static_cast<int>(LOOM_COMPILE_LOG_LEVEL);
     }
-}
-
+} // namespace Loom

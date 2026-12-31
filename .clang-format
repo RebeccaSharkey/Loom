@@ -1,0 +1,23 @@
+# Strict implementation-file defaults. Use Tools/Format-Cpp.ps1 for extension-aware formatting.
+BasedOnStyle: Microsoft
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+NamespaceIndentation: All
+BreakBeforeBraces: Allman
+LambdaBodyIndentation: Signature
+InsertBraces: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortLambdasOnASingleLine: None
+AllowShortEnumsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+ColumnLimit: 0
+SortIncludes: Never
+SortUsingDeclarations: Never
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+AccessModifierOffset: -4

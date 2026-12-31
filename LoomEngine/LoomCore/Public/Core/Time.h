@@ -20,9 +20,8 @@ namespace Loom
     private:
         static void UpdateTime(double deltaTime);
 
-        static double s_DeltaTime;
-        static double s_TotalTime;
-        static uint64 s_FrameCount;
+        static double DeltaTime;
+        static double TotalTime;
+        static uint64 FrameCount;
     };
-}
-
+} // namespace Loom

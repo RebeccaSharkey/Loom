@@ -7,20 +7,32 @@
 
 namespace Loom
 {
-    void EventBus::Unsubscribe(const EventHandle &handle)
+    void EventBus::Unsubscribe(const EventHandle& handle)
     {
-        if (!handle.IsValid()) return;
+        if (!handle.IsValid())
+        {
+            return;
+        }
 
         std::lock_guard lock(GetListenerMutex());
 
         auto it = GetChannels().find(handle.GetEventID());
-        if (it == GetChannels().end()) return;
+        if (it == GetChannels().end())
+        {
+            return;
+        }
 
         Channel& channel = it->second;
-        if (handle.GetIndex() >= channel.Slots.size()) return;
+        if (handle.GetIndex() >= channel.Slots.size())
+        {
+            return;
+        }
 
         Slot& slot = channel.Slots[handle.GetIndex()];
-        if (slot.Generation != handle.GetGeneration()) return;
+        if (slot.Generation != handle.GetGeneration())
+        {
+            return;
+        }
 
         KillSlot(handle.GetEventID(), channel, handle.GetIndex());
     }
@@ -30,7 +42,10 @@ namespace Loom
         std::lock_guard lock(GetListenerMutex());
         LOOM_ASSERT(GetDispatcherDepth() == 0, "UnsubscribeAll() called from inside a listener");
 
-        if (GetDispatcherDepth() > 0) return;
+        if (GetDispatcherDepth() > 0)
+        {
+            return;
+        }
 
         GetChannels().clear();
         GetPendingFrees().clear();
@@ -55,12 +70,18 @@ namespace Loom
         std::lock_guard lock(GetListenerMutex());
 
         auto it = GetChannels().find(id);
-        if (it == GetChannels().end()) return 0;
+        if (it == GetChannels().end())
+        {
+            return 0;
+        }
 
         size_t count = 0;
         for (const Slot& slot : it->second.Slots)
         {
-            if (slot.IsActive()) ++count;
+            if (slot.IsActive())
+            {
+                ++count;
+            }
         }
 
         return count;
@@ -68,38 +89,38 @@ namespace Loom
 
     std::unordered_map<EventID, EventBus::Channel>& EventBus::GetChannels()
     {
-        static std::unordered_map<EventID, Channel> s_Channels;
-        return s_Channels;
+        static std::unordered_map<EventID, Channel> channels;
+        return channels;
     }
 
     std::recursive_mutex& EventBus::GetListenerMutex()
     {
-        static std::recursive_mutex s_ListenerMutex;
-        return s_ListenerMutex;
+        static std::recursive_mutex listenerMutex;
+        return listenerMutex;
     }
 
     int& EventBus::GetDispatcherDepth()
     {
-        static int s_DispatchCount = 0;
-        return s_DispatchCount;
+        static int dispatchCount = 0;
+        return dispatchCount;
     }
 
     std::vector<std::pair<EventID, uint32>>& EventBus::GetPendingFrees()
     {
-        static std::vector<std::pair<EventID, uint32>> s_PendingFrees;
-        return s_PendingFrees;
+        static std::vector<std::pair<EventID, uint32>> pendingFrees;
+        return pendingFrees;
     }
 
-    std::vector<QueuedEvent> & EventBus::GetQueue()
+    std::vector<QueuedEvent>& EventBus::GetQueue()
     {
-        static std::vector<QueuedEvent> s_Queue;
-        return s_Queue;
+        static std::vector<QueuedEvent> queue;
+        return queue;
     }
 
     std::mutex& EventBus::GetQueueMutex()
     {
-        static std::mutex s_QueueMutex;
-        return s_QueueMutex;
+        static std::mutex queueMutex;
+        return queueMutex;
     }
 
     EventHandle EventBus::InternalSubscribe(EventID eventID, EventCallback function, EventPriority priority)
@@ -125,9 +146,9 @@ namespace Loom
         slot.Priority = priority;
 
         channel.Order.push_back(index);
-        channel.OrderDirty = true;
+        channel.bOrderDirty = true;
 
-        return EventHandle(eventID, index,  slot.Generation);
+        return EventHandle(eventID, index, slot.Generation);
     }
 
     void EventBus::InternalBroadcast(EventID eventID, const void* data)
@@ -135,19 +156,22 @@ namespace Loom
         std::lock_guard lock(GetListenerMutex());
 
         auto it = GetChannels().find(eventID);
-        if (it == GetChannels().end()) return;
+        if (it == GetChannels().end())
+        {
+            return;
+        }
 
         Channel& channel = it->second;
 
-        if (channel.OrderDirty && GetDispatcherDepth() == 0)
+        if (channel.bOrderDirty && GetDispatcherDepth() == 0)
         {
             std::stable_sort(channel.Order.begin(), channel.Order.end(),
-                [&channel](uint32 a, uint32 b)
-                {
-                    return channel.Slots[a].Priority < channel.Slots[b].Priority;
-                });
+                             [&channel](uint32 a, uint32 b)
+                             {
+                                 return channel.Slots[a].Priority < channel.Slots[b].Priority;
+                             });
 
-            channel.OrderDirty = false;
+            channel.bOrderDirty = false;
         }
 
         const size_t count = channel.Order.size();
@@ -160,11 +184,17 @@ namespace Loom
         {
             Slot& slot = channel.Slots[channel.Order[i]];
 
-            if (!slot.IsActive()) continue;
+            if (!slot.IsActive())
+            {
+                continue;
+            }
 
             slot.Callback(data, context);
 
-            if (context.Handled) break;
+            if (context.bHandled)
+            {
+                break;
+            }
         }
 
         --GetDispatcherDepth();
@@ -184,7 +214,7 @@ namespace Loom
         }
     }
 
-    void EventBus::KillSlot(EventID eventID, Channel &channel, uint32 index)
+    void EventBus::KillSlot(EventID eventID, Channel& channel, uint32 index)
     {
         Slot& slot = channel.Slots[index];
         slot.Generation += 1;
@@ -199,7 +229,7 @@ namespace Loom
         }
     }
 
-    void EventBus::ReclaimSlot(Channel &channel, uint32 index)
+    void EventBus::ReclaimSlot(Channel& channel, uint32 index)
     {
         channel.Slots[index].Callback = nullptr;
 
@@ -209,5 +239,4 @@ namespace Loom
 
         channel.FreeList.push_back(index);
     }
-}
-
+} // namespace Loom

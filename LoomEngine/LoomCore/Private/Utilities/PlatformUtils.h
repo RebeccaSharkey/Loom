@@ -25,4 +25,4 @@ namespace Loom
     };
 
     typedef std::unique_ptr<SDL_Window, PlatformDestroyer> SDLWindowPtr;
-}
+} // namespace Loom

@@ -50,4 +50,4 @@ namespace Loom
         void FlushLoop();
         void FlushInternal();
     };
-}
+} // namespace Loom

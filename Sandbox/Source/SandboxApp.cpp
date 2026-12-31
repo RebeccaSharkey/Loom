@@ -10,10 +10,8 @@ private:
 
 public:
     LoomSandbox()
-        : Application({
-            "Loom Sandbox",
-            Loom::WindowSpecification("Loom Sandbox", 1280, 720, false)
-        })
+        : Application({"Loom Sandbox",
+                       Loom::WindowSpecification("Loom Sandbox", 1280, 720, false)})
     {
     }
 
@@ -31,7 +29,6 @@ public:
     {
         LOOM_LOG_NOTICE("Sandbox", "Sandbox shutdown.");
     }
-
 };
 
 Loom::Application* Loom::CreateApplication()

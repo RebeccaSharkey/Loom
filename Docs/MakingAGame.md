@@ -161,3 +161,13 @@ Generated/Build, personal presets, IDE state and writable data. The generated
 header is in the build tree; normal builds do not rewrite game source.
 TemplateVersion identifies the creation format; existing projects are not
 silently migrated when templates change.
+
+### C++ API naming
+
+When updating existing game code to an engine build with the new naming standard,
+use `WindowSpecification::bVSync`, `EventContext::bHandled`,
+`Application::bPackagedContent` and the `WindowID` member of
+`WindowCloseRequestedEvent`, `WindowGainedFocusEvent` and `WindowLostFocusEvent`.
+These replace the older public member names; update source references rather
+than expecting compatibility aliases. The math types keep their existing names,
+including `Vector3F` and `Vector3D`.

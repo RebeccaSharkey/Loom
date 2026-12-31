@@ -12,21 +12,21 @@ namespace Loom
     {
         std::vector<ILogSink*> Sinks;
         std::mutex SinkMutex;
-    }
+    } // namespace
 
-    void LogStack::AttachSink(ILogSink *sink)
+    void LogStack::AttachSink(ILogSink* sink)
     {
         std::lock_guard lock(SinkMutex);
         Sinks.push_back(sink);
     }
 
-    void LogStack::DetachSink(ILogSink *sink)
+    void LogStack::DetachSink(ILogSink* sink)
     {
         std::lock_guard lock(SinkMutex);
         Sinks.erase(std::remove(Sinks.begin(), Sinks.end(), sink), Sinks.end());
     }
 
-    void LogStack::Broadcast(const LogMessage &message)
+    void LogStack::Broadcast(const LogMessage& message)
     {
         std::lock_guard lock(SinkMutex);
         for (auto* sink : Sinks)
@@ -49,4 +49,4 @@ namespace Loom
             }
         }
     }
-}
+} // namespace Loom

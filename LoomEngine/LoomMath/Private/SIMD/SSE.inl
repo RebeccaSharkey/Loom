@@ -6,9 +6,11 @@ namespace Loom::Math::Detail
 {
     namespace
     {
-        template<typename T> struct Pack;
+        template <typename T>
+        struct Pack;
 
-        template<> struct Pack<float32>
+        template <>
+        struct Pack<float32>
         {
             using T = float32;
             using V = __m128;
@@ -31,13 +33,11 @@ namespace Loom::Math::Detail
                 return _mm_or_ps(And(mask, yes), _mm_andnot_ps(mask, no));
 #endif
             }
-            static V MultiplyAdd(V a, V b, V c)
-            {
-                return Add(Mul(a, b), c);
-            }
+            static V MultiplyAdd(V a, V b, V c) { return Add(Mul(a, b), c); }
         };
 
-        template<> struct Pack<float64>
+        template <>
+        struct Pack<float64>
         {
             using T = float64;
             using V = __m128d;
@@ -60,12 +60,9 @@ namespace Loom::Math::Detail
                 return _mm_or_pd(And(mask, yes), _mm_andnot_pd(mask, no));
 #endif
             }
-            static V MultiplyAdd(V a, V b, V c)
-            {
-                return Add(Mul(a, b), c);
-            }
+            static V MultiplyAdd(V a, V b, V c) { return Add(Mul(a, b), c); }
         };
-    }
-}
+    } // namespace
+} // namespace Loom::Math::Detail
 
 #include "Simd.inl"

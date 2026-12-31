@@ -9,13 +9,12 @@ namespace Loom
     class SDLWindow final : public Window
     {
     public:
-
         explicit SDLWindow(const WindowSpecification& spec);
         ~SDLWindow() override;
 
     private:
-        SDLWindowPtr window;
-        void CreateSDLWindow(const WindowSpecification &spec);
+        SDLWindowPtr WindowHandle;
+        void CreateSDLWindow(const WindowSpecification& spec);
 
     public:
         WindowID GetID() const override;
@@ -26,7 +25,7 @@ namespace Loom
         void SetHeight(uint32 height) override;
         uint32 GetHeight() const override;
 
-        void SetVSync(bool enabled) override;
+        void SetVSync(bool bEnabled) override;
         bool IsVSync() const override;
     };
-}
+} // namespace Loom

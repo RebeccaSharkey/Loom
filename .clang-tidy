@@ -1,0 +1,15 @@
+Checks: '-*,readability-braces-around-statements,readability-identifier-naming'
+HeaderFilterRegex: '(^|[/\\])(LoomEngine|Sandbox|Templates|Tools)([/\\]|$)'
+CheckOptions:
+  readability-braces-around-statements.ShortStatementLines: '0'
+  readability-identifier-naming.MemberCase: CamelCase
+  readability-identifier-naming.MemberIgnoredRegexp: '^b[A-Z][A-Za-z0-9]*$'
+  readability-identifier-naming.ClassMemberCase: CamelCase
+  readability-identifier-naming.ClassMemberIgnoredRegexp: '^b[A-Z][A-Za-z0-9]*$'
+  readability-identifier-naming.LocalVariableCase: camelBack
+  readability-identifier-naming.LocalConstantCase: camelBack
+  readability-identifier-naming.StaticVariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.ConstantParameterCase: camelBack
+  readability-identifier-naming.ParameterPackCase: camelBack
+

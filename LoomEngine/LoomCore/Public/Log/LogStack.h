@@ -9,13 +9,13 @@ namespace Loom
 {
     class LogStack
     {
-        public:
-            static void AttachSink(ILogSink* sink);
+    public:
+        static void AttachSink(ILogSink* sink);
 
-            static void DetachSink(ILogSink* sink);
+        static void DetachSink(ILogSink* sink);
 
-            static void Broadcast(const LogMessage& message);
+        static void Broadcast(const LogMessage& message);
 
-            static void ForceFlush();
+        static void ForceFlush();
     };
-}
+} // namespace Loom

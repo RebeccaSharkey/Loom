@@ -9,5 +9,4 @@ namespace Loom
     {
         std::cout << "Test" << std::endl;
     }
-}
-
+} // namespace Loom

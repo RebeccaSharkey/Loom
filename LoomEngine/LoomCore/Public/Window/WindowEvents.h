@@ -6,8 +6,16 @@
 
 namespace Loom
 {
-    struct WindowCloseRequestedEvent { WindowID windowID; };
-    struct WindowGainedFocusEvent { WindowID windowID; };
-    struct WindowLostFocusEvent { WindowID windowID; };
-}
-
+    struct WindowCloseRequestedEvent
+    {
+        Loom::WindowID WindowID;
+    };
+    struct WindowGainedFocusEvent
+    {
+        Loom::WindowID WindowID;
+    };
+    struct WindowLostFocusEvent
+    {
+        Loom::WindowID WindowID;
+    };
+} // namespace Loom
